@@ -1,6 +1,6 @@
 ---
 date: 2026-07-05
-updated: 2026-11-03
+updated: 2026-11-20
 tags: [preference, cmux, notifications]
 project: meta
 related:
@@ -14,6 +14,9 @@ aliases:
   - "📣で呼ぶ"
   - "通知はリーダー呼び出しのみ"
 ---
+
+> [!warning] 廃止（2026-11-20 本人）
+> cmux と macOS の通知はやめた。本人への知らせはマックリーダー（Claude アプリ上の会話）からだけ。口の台帳の届け先は空。📣 の発行・報告終了の 📣 は不要。理由と影響＝[[Decisions/2026-11-20-stop-cmux-and-macos-notifications]]。以下は履歴として残す。
 
 # cmux 通知の運用（SSOT）
 

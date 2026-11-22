@@ -1,6 +1,6 @@
 ---
 date: 2026-09-09
-updated: 2026-11-01
+updated: 2026-11-06
 tags: [preference, model, catalog, claude, codex, routing, quota, vllm]
 project: meta
 related:

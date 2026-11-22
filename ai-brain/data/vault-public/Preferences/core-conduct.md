@@ -1,6 +1,6 @@
 ---
 date: 2026-08-30
-updated: 2026-11-03
+updated: 2026-11-07
 tags: [preference, core, conduct, behavior, decision-making]
 project: takumi009-ai-env
 aliases:

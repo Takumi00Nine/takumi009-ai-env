@@ -2,7 +2,7 @@
 date: 2026-06-14
 tags: [preference, git, github, security]
 project: meta
-updated: 2026-11-01
+updated: 2026-11-07
 related:
   - "[[Preferences/readme-bilingual]]"
   - "[[Decisions/2026-09-19-commit-free-push-by-visibility]]"

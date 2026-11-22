@@ -1,6 +1,6 @@
 ---
 date: 2026-09-03
-updated: 2026-11-10
+updated: 2026-11-16
 tags: [preference, codex, delegation, worker, exec]
 project: meta
 related:
@@ -49,9 +49,12 @@ aliases:
 - 初回・`--resume <thread_id>` の継続とも `--role <職種名>` を指定する。継続は同じ職種、改役は新規起動にする。thread_id と終了値はラッパーの出力で確認する。
 - ラッパーは新規起動・継続とも、`~/Data/obsidian/Preferences/absolute-rules.md`・`core-worker.md`・`worker-role-<職種名>.md` を全文読む指示を自動で付ける。依頼文へ absolute-rules の参照を手で書く必要はない。
 - 職種の本文・権限・出力形式は各 [[Preferences/worker-role-prompts|職種ノート]] を参照する。`--developer-instructions` へ職種本文を切り出して渡す運用は終了する。このオプションは個別案件の入力用に残す。
-- 依頼文には承認済み設計・担当ファイル範囲・受入条件・Vault 書込禁止を示す。新しいファイルを追加するときは、その repo の登録表（ai-env なら `core/data/ledger.tsv`）の更新も担当範囲に含める。報告の固有指定があれば添える。
+- 依頼文には承認済み設計・担当ファイル範囲・受入条件・Vault 書込禁止を示す。受入条件は数字で合否を出せる形（何と比べるか・測り方・合格の線・頼むたびに決める直しの上限と、届かないときは止めて実測値を持ち帰ること）で書く（[[Decisions/2026-11-16-quantitative-pass-line-before-delegation]]）。新しいファイルを追加するときは、その repo の登録表（ai-env なら `core/data/ledger.tsv`）の更新も担当範囲に含める。報告の固有指定があれば添える。
 - 大きい作業は工程や成果物の区切りで分ける。継続するときはリーダーが `--resume` を明示する。
+- **止めるときは Codex 本体まで止める**。ラッパーを止めても子の `codex exec` が残ることがある。`pgrep -fl "codex exec"` で自分の `--out` パスの行を探して止め、消えたのを確かめてから「止めた」と報告する（[[Knowledge/codex-exec-wrapper-traps]] 罠1）。
 - `--sandbox` は必須なので、`--sandbox danger-full-access` を明示する。既定方針は `danger-full-access`（[[Decisions/2026-10-10-codex-sandbox-full-access]]）。担当範囲は依頼文で指定する。
+- **コマンドはラッパーの絶対パスから書き始める**（2026-11-16 実測）。前に `S=...;` などの変数代入や `;`・`&&` を付けると、Claude Code の許可ルール `Bash(~/Workspace/Tools/takumi009-ai-env/team/connect/codex/codex-exec.sh:*)` に合わず、`danger-full-access` の起動が自動チェックで拒否される。引数はすべて絶対パスで書く（[[Knowledge/codex-exec-wrapper-traps]] 罠2）。
+- **Blender・3D 作業を Astra に頼むときは、Astra 自身が Blender を実行・レンダする**（本人 2026-11-16）。`danger-full-access` で起動し、「Astra はスクリプトだけ・実行はリーダー」の分担へリーダーが勝手に切り替えない。起動が拒否されたら別のやり方へ逃げず、本人に許可の設定を提案して決めてもらう（[[Decisions/2026-10-10-codex-sandbox-full-access]] 追記 2026-11-16）。
 - `--sandbox workspace-write` で `--cwd` 以外にも書かせたいときは `--add-dir <絶対パス>`（繰り返し可。例＝Obsidian）。直接起動のときだけ使え、project-leader.py からは渡らない（[[Decisions/2026-11-10-codex-exec-add-dir]]）。
 - 画像は `--image <path>`（繰り返し可・`--resume` 併用可）で渡す。Web裏取りが要るときは `--search` を付ける。
 - モデル・effort は配役表から選んだ候補を `--model`・`--effort` で渡す。

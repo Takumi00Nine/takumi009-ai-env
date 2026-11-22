@@ -1,6 +1,6 @@
 ---
 date: 2026-06-21
-updated: 2026-11-03
+updated: 2026-11-20
 tags: [preference, meta, external-brain, routing]
 project: external-brain
 aliases:
@@ -21,7 +21,9 @@ aliases:
 - 理由の置き場を書くときは、上のフォルダの分類基準を必ず添える。同じノート内ではこの節への参照にする（[[Knowledge/rule-reason-placement-criterion]]）。
 ## 3段で上げる・規則を作る／変える
 - **Fragments → Knowledge → Preferences**。教訓が分かったら本人の指示を待たず上げる（[[Preferences/fragments-workflow]]）。ミス由来の規則は必ず Knowledge の教訓を通り、規則化の提案は [[Preferences/core-conduct#4. 判断の型]] に従う（[[Decisions/2026-11-02-external-brain-three-stage-ladder]]）。
+- **規則・決まりを提案するとき、また「今後はこうします」と本人に伝えるときは、範囲を必ず書く**（「この案件では」か「全体として」か）＝全体の規則（Preferences＋Decisions）か、案件だけの決まり（案件ノート・案件のリポジトリ）かを、リーダーが理由1行つきで判断して提案文に書く。目安＝ほかの案件でも同じ判断をするなら全体、その案件の題材・作品・道具にだけ関わるなら案件だけ。本人の承認はその範囲への書き込みとして扱い、範囲を変えるときは改めて聞く。書き込む先のファイル名は書かなくてよい（[[Decisions/2026-11-20-rule-proposal-states-scope-and-destination]]）。
 - 規則は本人の承認後、**理由のノートを先に作ってから作る**。理由の書き分けは本ノート「どのフォルダに何を書くか」に従う。理由のノート無しの規則は作らない。規則と理由のノートは相互にリンクし、経緯・理由は規則本文に書き写さない。教訓の状態と判断の書式＝[[Preferences/note-templates]]（[[Decisions/2026-11-02-external-brain-three-stage-ladder]]）。
+- 決まったことは、理由のノートに書いただけで終わりにしない。同じ回のうちに、作業のときに読まれる場所（案件ノートの「守ること」・手順のノート・スキル）にも書き、両方そろって完了とする（[[Decisions/2026-11-16-decision-also-to-working-notes]]）。
 - 規則を変える・消す前は、字句の直し・参照整理を含む**すべての変更**で理由のノート本文を読み、元の理由をもとに変更案を決める。案に「理由のノートへのリンク／元の理由／今回変わったこと」を書く。既存規則に理由のノートが無ければ「元の理由＝理由のノート無し」と書く。本人の承認後に反映する。意味を変えるときは新しい理由の記録を先に保存し、意味を変えない直しのためには理由を新設しない（[[Decisions/2026-11-02-use-decisions-recall-and-rule-change]]）。
 ## 機ごとに書ける範囲
 - サブ機のリーダーが書けるのは Fragments・Knowledge・Decisions。書き分けと両方を含む理由の扱いは本ノート「どのフォルダに何を書くか」に従う。各機の記録は独立で、サブ機の分はメイン機へ反映されない（[[Decisions/2026-09-03-sub-machine-vault-write-policy]]）。

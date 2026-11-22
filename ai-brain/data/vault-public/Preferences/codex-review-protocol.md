@@ -1,6 +1,6 @@
 ---
 date: 2026-07-05
-updated: 2026-11-03
+updated: 2026-11-07
 tags: [preference, codex, review, delegation, protocol]
 project: meta
 related:
