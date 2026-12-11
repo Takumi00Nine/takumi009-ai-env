@@ -26,7 +26,7 @@ with tempfile.TemporaryDirectory(prefix='project-leader-test-') as temporary:
     note = root / 'vault/Projects/example.md'
     note.parent.mkdir(parents=True)
     note.write_text('## 目的\nfixture\n## Tasks\n')
-    notes = 'absolute-rules core-conduct core-workflow coding-delegation worker-role-prompts vault-operation codex-exec-worker session-handoff project-tasks-format cmux-notifications'.split()
+    notes = 'absolute-rules core-conduct core-workflow coding-delegation worker-role-prompts vault-operation codex-exec-worker session-handoff project-tasks-format'.split()
     for name in notes:
         (prefs / (name + '.md')).write_text('fixture ' + name)
     (binary / 'cmux').write_text('''#!/bin/sh
@@ -84,6 +84,14 @@ sys.exit(3 if (root / 'error').exists() else 0)
     for key in ('AIENV_LEDGER','AIENV_COMPONENTS_FILE','AIENV_NOTIFY_LOG','CMUX_SOCKET_PATH',
                 'CMUX_BUNDLED_CLI_PATH','CMUX_WORKSPACE_ID','CMUX_SURFACE_ID'):
         env.pop(key, None)
+    # The production ledger has no destinations (2026-11-20); check delivery through a routed copy.
+    rows = [line.split('\t') for line in (repo / 'core/data/ledger.tsv').read_text().splitlines()]
+    for row in rows:
+        if row[0] == 'part' and row[2:5] == ['notify', 'connect', 'cmux']:
+            row[7] = 'call.ask'
+    routed = root / 'routed.tsv'
+    routed.write_text(''.join('\t'.join(row) + '\n' for row in rows))
+    env['AIENV_LEDGER'] = str(routed)
 
     def invoke(command, *args, ok=True):
         result = subprocess.run([sys.executable,str(cli),command,'--state-dir',str(state),*map(str,args)],
@@ -243,6 +251,106 @@ sys.exit(3 if (root / 'error').exists() else 0)
     (state / 'runs' / metadata['run'] / 'runner.pid').write_text(f'{os.getpid()}\nobsolete process start\n')
     assert invoke('status')['status'] == 'finished'
     check('retained execution records distinguish a reused PID by its start time')
+
+    denied = invoke('recover-confirm', ok=False)
+    assert 'requires an attempted recover run' in denied.stderr
+    check('recover-confirm refuses a normal finished run')
+
+    # Independent history: quota failure followed by a successful process exit,
+    # but no recovery-complete. Existing cases above retain their original state.
+    state = project / 'output/recovery-team'
+    env['LEADER_TEST_STATE'] = str(state)
+    invoke('init', *init_args)
+    data('assign', assignment)
+    data('assign', dict(assignment, id='old', worker='replaced-worker'))
+    data('assign', dict(assignment, id='ended', worker='ended-worker', replaces='old',
+                        handoff_ref='fixture-handoff'))
+    data('assign', dict(assignment, id='unknown', worker='unknown-worker'))
+    for worker, execution in (('fixture-worker', 'running'), ('replaced-worker', 'running'),
+                              ('ended-worker', 'ended'), ('unknown-worker', 'unknown')):
+        data('event', dict(event, worker=worker, execution=execution))
+    before_workers = json.loads((state / 'latest.json').read_text())['workers']
+    (root / 'error').touch()
+    invoke('start', '--prompt-file', prompt, '--usage-ref', usage)
+    assert settle()['status'] == 'unconfirmed'
+    denied = invoke('resume', '--prompt-file', prompt, '--usage-ref', usage, ok=False)
+    assert 'run recover before new work' in denied.stderr and 'recover-confirm' not in denied.stderr
+    (root / 'error').unlink()
+    invoke('recover', '--prompt-file', prompt, '--usage-ref', usage)
+    result = settle()
+    assert result['status'] == 'unconfirmed' and result['exit'] == 0
+    for command in ('resume', 'recover'):
+        denied = invoke(command, '--prompt-file', prompt, '--usage-ref', usage, ok=False)
+        assert 'recover-confirm' in denied.stderr and 'recovery-complete with evidence' in denied.stderr
+    recovery_prompt = json.loads((root / 'calls.jsonl').read_text().splitlines()[-1])['prompt']
+    assert all(text in recovery_prompt for text in ('worker-prepare', '繰り返さず', '現物・差分', 'recover-confirm'))
+    check('unfinished recovery guides resume and repeated recover to parent confirmation')
+
+    # The CLI resolves --state-dir (macOS temp paths gain /private).
+    evidence = state.resolve() / 'recovery' / f"confirm-run{result['run']}.json"
+    before_events = (state / 'events.jsonl').read_bytes()
+    started = subprocess.run(['ps', '-p', str(os.getpid()), '-o', 'lstart='],
+                             env=dict(env, LC_ALL='C'), capture_output=True, text=True,
+                             check=True).stdout.strip()
+    old_run = state / 'runs/1'
+    # Each stored PID source in a previous run must block confirmation too.
+    for source in ('runner_pid', 'wrapper_pid', 'runner.pid', 'codex.pid'):
+        path = old_run / ('run.json' if source.endswith('_pid') else source)
+        original = path.read_bytes()
+        try:
+            if source.endswith('_pid'):
+                value = json.loads(original)
+                value.update({source: os.getpid(), source.replace('_pid', '_started'): started})
+                path.write_text(json.dumps(value))
+            else:
+                path.write_text(f'{os.getpid()}\n{started}\n')
+            denied = invoke('recover-confirm', ok=False)
+            assert 'still alive' in denied.stderr and str(os.getpid()) in denied.stderr
+            assert str(path) in denied.stderr
+            assert (state / 'events.jsonl').read_bytes() == before_events and not evidence.exists()
+        finally:
+            path.write_bytes(original)
+    path = old_run / 'runner.pid'
+    original = path.read_bytes()
+    try:
+        path.write_text(f'{os.getpid()}\n')
+        denied = invoke('recover-confirm', ok=False)
+        assert 'still alive' in denied.stderr and str(os.getpid()) in denied.stderr
+    finally:
+        path.write_bytes(original)
+    denied = invoke('recover-confirm', '--reason', 'unsupported-reason', ok=False)
+    assert 'invalid unavailable reason' in denied.stderr
+    assert (state / 'events.jsonl').read_bytes() == before_events and not evidence.exists()
+    check('recover-confirm rejects live historical PIDs, missing start times and invalid reasons without events')
+
+    confirmed = invoke('recover-confirm', '--reason', 'quota-exhausted')
+    assert confirmed['evidence'] == str(evidence) and evidence.is_file()
+    proof = json.loads(evidence.read_text())
+    assert proof['reason'] == 'quota-exhausted' and proof['checked_at']
+    assert confirmed['checked_pid_count'] == len({item['pid'] for item in proof['processes']}) > 0
+    assert all(not item['alive'] and item['sources'] for item in proof['processes'])
+    assert {Path(source.split('#')[0]).parent.name for item in proof['processes']
+            for source in item['sources']} == {'1', '2'}
+    targets = [dict(assignment='a1', worker='fixture-worker'), dict(assignment='unknown', worker='unknown-worker')]
+    assert confirmed['recorded_workers'] == proof['targets'] == targets
+    latest = json.loads((state / 'latest.json').read_text())['workers']
+    for target in targets:
+        record = latest[target['worker']]
+        assert record['event'] == 'worker-unavailable' and record['assignment'] == target['assignment']
+        assert (record['execution'], record['work'], record['reason'], record['ref']) == (
+            'ended', 'unconfirmed', 'quota-exhausted', str(evidence))
+    for worker in ('replaced-worker', 'ended-worker'):
+        assert latest[worker] == before_workers[worker]
+    history = [json.loads(line) for line in (state / 'events.jsonl').read_text().splitlines()]
+    assert len(history) == len(before_events.splitlines()) + len(targets) + 1
+    assert history[-1] == latest['parent']
+    assert (history[-1]['event'], history[-1]['execution'], history[-1]['work'], history[-1]['ref']) == (
+        'recovery-complete', 'ended', 'parent-wait', str(evidence))
+    assert invoke('status')['status'] == 'finished'
+    assert 'incomplete recovery' in invoke('recover-confirm', ok=False).stderr
+    invoke('resume', '--prompt-file', prompt, '--usage-ref', usage)
+    assert settle()['status'] == 'finished'
+    check('parent confirmation records evidence and current unavailable workers, then permits resume')
 
 print(f'PASS={passed} FAIL=0')
 PY

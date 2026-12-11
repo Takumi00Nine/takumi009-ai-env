@@ -18,7 +18,7 @@ import time
 repo = Path(sys.argv[1])
 cli = repo / 'team/connect/codex/project-leader.py'
 notes = ('absolute-rules core-conduct core-workflow coding-delegation worker-role-prompts '
-         'vault-operation codex-exec-worker session-handoff project-tasks-format cmux-notifications').split()
+         'vault-operation codex-exec-worker session-handoff project-tasks-format').split()
 passed = failed = 0
 
 
@@ -59,11 +59,17 @@ pathlib.Path(sys.argv[sys.argv.index('-o') + 1]).write_text('fixture final respo
         self.declaration = root / 'declarations.json'
         self.declaration.write_text(json.dumps({'version':1, 'workspaces':{'fixture-workspace':slug}}))
         # Use the existing mouth and declaration components, with only a fake destination.
+        # The production ledger has no destinations (2026-11-20), so route call.ask to it here.
+        rows = []
+        for line in (repo / 'core/data/ledger.tsv').read_text().splitlines():
+            row = line.split('\t')
+            if row[0] == 'part' and row[2:4] == ['notify', 'connect']:
+                if row[4] != 'cmux':
+                    continue
+                row[7] = 'call.ask'
+            rows.append('\t'.join(row))
         ledger = root / 'ledger.tsv'
-        ledger.write_text('\n'.join(
-            line for line in (repo / 'core/data/ledger.tsv').read_text().splitlines()
-            if not (line.startswith('part\t') and '\tnotify\tconnect\t' in line
-                    and '\tcmux\t' not in line)) + '\n')
+        ledger.write_text('\n'.join(rows) + '\n')
         self.env = dict(os.environ, HOME=str(root / 'home'),
                         PATH=str(self.bin) + os.pathsep + os.environ['PATH'],
                         AIENV_LEDGER=str(ledger), AIENV_COMPONENTS_FILE=str(root / 'components.env'),

@@ -32,6 +32,7 @@ ASSIGN_COLUMNS = ("version id stage scope artifact role worker address parent_th
 WORK_STATES = ("working consulting consultation-wait slot-wait stop-requested stopped "
                "parent-wait user-wait done replaced unrecoverable unconfirmed").split()
 REPLACEMENT_REASONS = ("quota-exhausted", "resume-unavailable")
+UNAVAILABLE_REASONS = REPLACEMENT_REASONS + ("stop-point", "usage-unavailable", "operation-failed")
 WORKER_EVENTS = ("worker-started", "worker-ready", "worker-finished", "worker-done",
                  "worker-slot-wait", "worker-unavailable")
 COORDINATION_EVENTS = ("consult", "decision", "stop-request", "stop-received", "stop-confirm",
@@ -653,13 +654,17 @@ def launch(state, project, args):
     if args.command != "start":
         if not status.get("thread_id"):
             raise ValueError("no saved conversation to resume")
+        recovery_pending = project["recovery_attempted"] and not project.get("recovery_complete")
+        recovery_action = ("run recover-confirm (or record recovery-complete with evidence)"
+                           if recovery_pending else "run recover before new work")
         if args.command == "recover":
             # One recovery per failure: only a recovery that never completed blocks another.
             if status["status"] != "unconfirmed" or (project["recovery_attempted"]
                                                       and not project.get("recovery_complete")):
-                raise ValueError("recovery is allowed once per failure, only for an unconfirmed execution")
+                raise ValueError("recovery is allowed once per failure, only for an unconfirmed execution; "
+                                 + (recovery_action if recovery_pending else "use resume for a finished execution"))
         elif status["status"] != "finished":
-            raise ValueError("unconfirmed execution; recovery is required before new work")
+            raise ValueError("unconfirmed execution; " + recovery_action)
     usage = Path(args.usage_ref).resolve()
     if not usage.is_file() or not usage.read_text(encoding="utf-8").strip():
         raise ValueError("supply the Mac leader's current usage check (including stop-point judgement)")
@@ -685,7 +690,10 @@ def launch(state, project, args):
     if args.command == "recover":
         intro += ("復旧確認のみ。新しい制作は始めない。担当表の全員の実行有無・停止位置・差分・書きかけを確認し、"
                   "明示記録を復旧する。確認不能なら停止済みとせず報告する。確認が揃ったら親が"
-                  "recovery-complete イベントを記録する。\n")
+                  "recovery-complete イベントを記録する。\n"
+                  "担当が PL 実行内のサブエージェントで、その実行が終わっていて呼び戻せない場合は、"
+                  "worker-prepare での呼び戻しを繰り返さず、現物・差分の照合結果を報告し、"
+                  "停止の確定は親の recover-confirm に任せる。\n")
         project["recovery_attempted"] = True
         project["recovery_complete"] = False
     (run_dir / "prompt.md").write_text(intro + "\n" + prompt, encoding="utf-8")
@@ -770,7 +778,7 @@ def validate_worker_event(state, data):
             raise ValueError("invalid worker slot wait state")
     elif event == "worker-unavailable":
         required(data, ("reason",))
-        if (data["reason"] not in REPLACEMENT_REASONS + ("stop-point", "usage-unavailable", "operation-failed")
+        if (data["reason"] not in UNAVAILABLE_REASONS
                 or data["execution"] not in ("ended", "unknown")
                 or data["work"] not in ("parent-wait", "unrecoverable", "unconfirmed")):
             raise ValueError("invalid unavailable reason/state")
@@ -902,6 +910,70 @@ def record(state, project, args):
             project["recovery_complete"] = True
             save(state / "project.json", project)
     return data
+
+
+def recover_confirm(state, project, args):
+    if not project.get("run"):
+        raise ValueError("recover-confirm requires a recover run")
+    run = read_json(state / "runs" / project["run"] / "run.json")
+    if run["mode"] != "recover" or not project.get("recovery_attempted"):
+        raise ValueError("recover-confirm requires an attempted recover run")
+    if project.get("recovery_complete"):
+        raise ValueError("recover-confirm requires an incomplete recovery")
+    if observe(state, project)["status"] == "running":
+        raise ValueError("recover-confirm requires the recovery execution to have ended")
+    if args.reason not in UNAVAILABLE_REASONS:
+        raise ValueError("invalid unavailable reason: " + args.reason)
+
+    processes = {}
+    for directory in sorted((state / "runs").iterdir()):
+        if not directory.is_dir():
+            continue
+        run_file = directory / "run.json"
+        saved_run = read_json(run_file) if run_file.exists() else {}
+        entries = [(saved_run.get(name + "_pid"), saved_run.get(name + "_started"),
+                    str(run_file) + "#" + name) for name in ("runner", "wrapper")]
+        for name in ("runner", "codex"):
+            pid_file = directory / (name + ".pid")
+            if pid_file.exists():
+                lines = pid_file.read_text().splitlines()
+                if lines:
+                    entries.append((int(lines[0]), lines[1].strip() if len(lines) > 1 else "", str(pid_file)))
+        for pid, started, source in entries:
+            if not pid:
+                continue
+            key = (int(pid), started or "")
+            if key not in processes:
+                live = alive(*key) if key[1] else subprocess.run(
+                    ["ps", "-p", str(pid)], capture_output=True, text=True).returncode == 0
+                processes[key] = dict(pid=key[0], started=key[1], alive=live, sources=[])
+            processes[key]["sources"].append(source)
+    checked = list(processes.values())
+    live = [item for item in checked if item["alive"]]
+    if live:
+        raise ValueError("recover-confirm refused; recorded processes are still alive: " + json.dumps(live))
+
+    rows = assignments(state)
+    replaced = {row["replaces"] for row in rows if row["replaces"]}
+    latest = read_json(state / "latest.json")["workers"]
+    targets = [dict(assignment=row["id"], worker=row["worker"]) for row in rows
+               if row["id"] not in replaced and latest.get(row["worker"], {}).get("execution") != "ended"]
+    directory = state / "recovery"
+    directory.mkdir(exist_ok=True)
+    evidence = directory / f"confirm-run{project['run']}.json"
+    save(evidence, dict(run=project["run"], checked_at=now(), reason=args.reason,
+                        processes=checked, targets=targets))
+    # Explicit parent evidence records subagent termination; a parent's EXIT alone never does.
+    events = [dict(target, actor="parent", event="worker-unavailable", execution="ended",
+                   work="unconfirmed", reason=args.reason, ref=str(evidence)) for target in targets]
+    events.append(dict(actor="parent", worker="parent", event="recovery-complete",
+                       execution="ended", work="parent-wait", ref=str(evidence)))
+    for index, event in enumerate(events):
+        event_file = directory / f"confirm-run{project['run']}-event{index + 1}.json"
+        save(event_file, event)
+        record(state, project, argparse.Namespace(command="event", file=event_file))
+    return dict(checked_pid_count=len({item["pid"] for item in checked}),
+                recorded_workers=targets, evidence=str(evidence))
 
 
 def init(state, args):
@@ -1507,7 +1579,7 @@ def main():
     overview_command.add_argument("--all", action="store_true", help="show unconnected and legacy projects individually in text")
     overview_command.add_argument("--details", action="store_true", help="show recorded worker and coordination details in text")
     overview_command.add_argument("--interval", type=positive_interval)
-    for name in ("init", "start", "resume", "recover", "status", "collect", "assign", "event", "report", "worker-prepare", "display", "view", "_run"):
+    for name in ("init", "start", "resume", "recover", "recover-confirm", "status", "collect", "assign", "event", "report", "worker-prepare", "display", "view", "_run"):
         command = commands.add_parser(name)
         command.add_argument("--state-dir", type=Path, required=True)
         if name == "init":
@@ -1519,6 +1591,8 @@ def main():
         if name in ("start", "resume", "recover"):
             command.add_argument("--prompt-file", required=True)
             command.add_argument("--usage-ref", required=True)
+        if name == "recover-confirm":
+            command.add_argument("--reason", default="operation-failed")
         if name in ("assign", "event", "report", "worker-prepare"):
             command.add_argument("--file", required=True)
         if name == "display":
@@ -1558,6 +1632,8 @@ def main():
             raise ValueError("unsupported record version")
         if args.command in ("start", "resume", "recover"):
             result = launch(state, project, args)
+        elif args.command == "recover-confirm":
+            result = recover_confirm(state, project, args)
         elif args.command == "_run":
             run_parent(state, project, args.run_id)
             return
