@@ -415,6 +415,8 @@ PY
 # 5番目の引数（places）は v1.2 登録の絞り込み（設計 §3.2）: 選択の導出の置き場（1 行 1 つ・$HOME 展開済み）。
 # 雛形の各フックのうち、命令の先頭語（$HOME/ は展開して比べる）がこの集合に当たるものだけを残し、
 # 当たらないフックは 1 件 1 行で報告する（hooks が空になったイベントは消す）。他の生成規則は変えない。
+# 手元のフォルダを指すマーケットプレイス（source=directory）は path の先頭の $HOME/ を展開し、フォルダが無い機では
+# その登録と、そこから入れるプラグインの有効化を出さない（雛形に実パスを書かない・別リポジトリ dotfiles が無い機を壊さない）。
 # 生成物を置けたら AIENV_SETTINGS_WRITTEN=1（掃除＝登録の後、の判定に使う）。
 AIENV_SETTINGS_WRITTEN=0
 # SETTINGS_TPL_CHECK_PY — settings.json の雛形の検証（読める・JSON のオブジェクト・"model"／"effortLevel" が
@@ -512,6 +514,22 @@ for event in list(hooks):
     else:
         del hooks[event]
 
+markets = data.get('extraKnownMarketplaces') or {}
+plugins = data.get('enabledPlugins') or {}
+for name in list(markets):
+    source = markets[name].get('source') or {}
+    if source.get('source') != 'directory':
+        continue
+    path = source.get('path') or ''
+    if path.startswith('\$HOME/'):
+        path = source['path'] = home + path[len('\$HOME'):]
+    if os.path.isfile(os.path.join(path, '.claude-plugin', 'marketplace.json')):
+        continue
+    del markets[name]
+    for plugin in [p for p in plugins if p.endswith('@' + name)]:
+        del plugins[plugin]
+    print('DROPPED_MARKET:' + name)
+
 with open(sys.argv[2], 'w') as f:
     json.dump(data, f, indent=2)
     f.write('\n')
@@ -529,6 +547,9 @@ with open(sys.argv[2], 'w') as f:
     case "$py_out_line" in
       DROPPED_HOOK:*)
         log "登録しないフック（命令が選択の導出の置き場に無い）: ${py_out_line#DROPPED_HOOK:}"
+        ;;
+      DROPPED_MARKET:*)
+        log "登録しないマーケットプレイス（手元のフォルダが無い）: ${py_out_line#DROPPED_MARKET:}"
         ;;
     esac
   done <<EOF

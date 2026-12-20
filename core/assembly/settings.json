@@ -230,13 +230,20 @@
   },
   "enabledPlugins": {
     "skill-creator@claude-plugins-official": true,
-    "obsidian@obsidian-skills": true
+    "obsidian@obsidian-skills": true,
+    "usage-bars@takumi009-mods": true
   },
   "extraKnownMarketplaces": {
     "obsidian-skills": {
       "source": {
         "source": "github",
         "repo": "kepano/obsidian-skills"
+      }
+    },
+    "takumi009-mods": {
+      "source": {
+        "source": "directory",
+        "path": "$HOME/Workspace/Tools/dotfiles/claude-mods"
       }
     }
   },

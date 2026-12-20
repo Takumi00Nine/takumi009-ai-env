@@ -280,6 +280,24 @@ PY
 [ "$?" -eq 0 ] && echo 1 || echo 0)"
 assert_eq "生成専用口は HOME を変更しない" "" "$(ls -A "$RENDER_HOME")"
 
+echo "=== 手元のフォルダのマーケットプレイスは、実在する機だけに登録する ==="
+MODS_HOME="$WORK/mods-home"; MODS_DIR="$MODS_HOME/Workspace/Tools/dotfiles/claude-mods"
+mkdir -p "$MODS_DIR/.claude-plugin"; echo '{}' > "$MODS_DIR/.claude-plugin/marketplace.json"
+rc=0
+AIENV_LOCAL_PROFILE_PATH="$FIXTURES/profile.md" AIENV_MODEL_DEFS_FILE="$FIXTURES/models.conf" \
+  HOME="$MODS_HOME" bash "$SCRIPT" --render-settings-json "$WORK/rendered-mods.json" >/dev/null 2>&1 || rc=$?
+assert_true "実在すればホームを展開して登録し、無ければ登録も有効化も出さない" "$(python3 - "$WORK/rendered-mods.json" "$WORK/rendered.json" "$MODS_DIR" "$rc" <<'PY'
+import json,sys
+assert sys.argv[4]=='0'
+name, plugin = 'takumi009-mods', 'usage-bars@takumi009-mods'
+there, absent = (json.load(open(p)) for p in sys.argv[1:3])
+assert there['extraKnownMarketplaces'][name]['source'] == {'source':'directory','path':sys.argv[3]}
+assert there['enabledPlugins'][plugin] is True
+assert name not in absent['extraKnownMarketplaces'] and plugin not in absent['enabledPlugins']
+assert 'obsidian-skills' in absent['extraKnownMarketplaces'] and 'obsidian@obsidian-skills' in absent['enabledPlugins']
+PY
+[ "$?" -eq 0 ] && echo 1 || echo 0)"
+
 echo
 echo "=== summary: $PASS passed, $FAIL failed ==="
 [[ "$FAIL" -eq 0 ]]
