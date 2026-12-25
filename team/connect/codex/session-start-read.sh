@@ -1,48 +1,52 @@
 #!/usr/bin/env bash
-# リーダーの SessionStart に必読5ファイルの全文を渡す。ワーカーは対象外。
+# リーダーの SessionStart に、共通の必読5ファイルと今のモードのノートの全文を渡す。ワーカーは対象外。
 # 本体・Python の起動失敗は hooks.json の登録コマンドが不足JSONに変換する。
-AIENV_CODEX_CONNECT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)" python3 - <<'PY'
+AIENV_HOOK_INPUT="$(cat 2>/dev/null)" AIENV_CODEX_CONNECT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)" python3 - <<'PY'
 import json
 import os
 import subprocess
+import sys
 from pathlib import Path
 
-NOTES = (
-    "Preferences/absolute-rules.md",
-    "Preferences/core-conduct.md",
-    "Preferences/core-workflow.md",
-    "Personal/profile-personal.md",
-    "Preferences/vault-operation.md",
-)
+LEDGER = Path(os.environ["AIENV_CODEX_CONNECT_DIR"]).parents[2] / "core/assembly/ledger-tool.sh"
+
+
+def lookup(key):
+    return subprocess.run([str(LEDGER), "lookup", key],
+                          capture_output=True, text=True, check=True).stdout.splitlines()[0]
+
 
 context = ""
 if os.environ.get("AIENV_CODEX_WORKER") != "1" and os.environ.get("AIENV_CODEX_PROJECT_LEADER") == "1":
-    context = "親の必読は起動依頼の10文書参照に従い、全文を読む。正本は core-workflow のプロジェクトリーダーの節。"
+    context = "親の必読は起動依頼の10文書参照に従い、全文を読む。正本は mode-team「親の仕事」。"
 elif os.environ.get("AIENV_CODEX_WORKER") != "1":
-    sections = []
-    missing = 0
-    for note in NOTES:
-        path = Path.home() / "Data/obsidian" / note
-        try:
-            with path.open(encoding="utf-8", newline="") as stream:
-                body = stream.read()
-            if not body:
-                raise ValueError("空ファイル")
-        except (OSError, UnicodeError, ValueError) as error:
-            missing += 1
-            sections.append(f"⚠️ 不足：{path}（{error}）")
-        else:
-            sections.append(f"## {path}（{len(body.splitlines())} 行）\n{body}")
+    sys.dont_write_bytecode = True
+    sys.path.insert(0, str(Path(lookup("ai-brain.must-read")).parent))
+    import must_read
+    try:
+        session = json.loads(os.environ["AIENV_HOOK_INPUT"]).get("session_id") or ""
+    except (ValueError, AttributeError):
+        session = ""
+    switcher = lookup("team.session-mode")
+    mode = subprocess.run([sys.executable, switcher, "current", "--session", session],
+                          capture_output=True, text=True).stdout.strip() or "unknown"
+    rows = must_read.load(mode)
+    sections = [f"⚠️ 不足：{must_read.vault() / note}（{reason}）" if body is None
+                else f"## {must_read.vault() / note}（{len(body.splitlines())} 行）\n{body}"
+                for note, body, reason in rows]
+    missing = sum(body is None for _, body, _ in rows)
     opening = (
-        f"必読5ファイルのうち {missing} 件が不足。読了として扱わず、最初の応答で本人に伝える"
-        if missing else "必読5ファイル＝全文注入済み（5/5）"
+        f"必読{len(rows)}ファイルのうち {missing} 件が不足。読了として扱わず、最初の応答で本人に伝える"
+        if missing else f"必読{len(rows)}ファイル＝全文注入済み（{len(rows)}/{len(rows)}）"
     )
+    if mode == "unknown":
+        opening += "\n⚠️ モードが読めないので共通の必読だけを渡した。どのモードで進めるかを本人に確かめる"
+    else:
+        opening += f"\n今のモード＝{mode}"
+    opening += f"。本人がモードを変えたら、次の作業の前に実行する: python3 {switcher} switch <solo|lean|team>"
     context = opening + "\n\n" + "\n\n".join(sections)
     try:
-        ledger = Path(os.environ["AIENV_CODEX_CONNECT_DIR"]).parents[2] / "core/assembly/ledger-tool.sh"
-        judge = subprocess.run([str(ledger), "lookup", "ai-brain.health-judge"],
-                               capture_output=True, text=True, check=True).stdout.strip()
-        command = ["python3", str(judge), "observe"]
+        command = ["python3", lookup("ai-brain.health-judge"), "observe"]
         if os.environ.get("HEALTH_JUDGE_NOW"):
             command += ["--now", os.environ["HEALTH_JUDGE_NOW"]]
         result = subprocess.run(command, capture_output=True, text=True)

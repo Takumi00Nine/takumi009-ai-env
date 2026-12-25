@@ -146,7 +146,7 @@ echo "=== MODE-TEAM: 配役表から開幕1行まで ==="
   assert_contains "MODE-TEAM: resolverはteamを返す" "$resolved" "TEAM_MODE:team"
   ctx="$(run_status_with_profile "$MODE_PROFILE")"
   mode_line="$(printf '%s\n' "$ctx" | sed -n '/^🧭 現在＝/p')"
-  # 正本core-conduct §1のteam行。実Vaultは試験から読まない。
+  # 正本＝mode-team の開幕1行。実Vaultは試験から読まない。
   expected='🧭 現在＝チームモード（私はマックリーダーとして、案件ごとにプロジェクトリーダーを立ててワーカーのチームに任せ、全体の把握とあなたとの取り次ぎをします）。他のモード＝単独／軽量。切り替えたいときは言ってください'
   assert_eq "MODE-TEAM: teamの開幕文は正本と一致する" "$expected" "${mode_line%%｜*}"
   sed 's/value=team/value=full/' "$MODE_PROFILE" > "$STATUS_HOME/old-full.md"

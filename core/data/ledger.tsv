@@ -17,6 +17,7 @@ part	ai-brain/connect/leader-hooks/connection_probe.py	ai-brain	connect	leader-h
 part	ai-brain/data/recall.json	ai-brain	data	-	-	想起の設定	-	-
 part	ai-brain/executor/vault-recall.sh	ai-brain	executor	-	ai-brain.recall	想起（UserPromptSubmit）	-	link:$HOME/.claude/hooks/vault-recall.sh link:$HOME/.codex/hooks/vault-recall.sh
 part	ai-brain/executor/bootstrap-vault.sh	ai-brain	executor	-	ai-brain.bootstrap	読込（合成器の寄与・枠 must-read・health）	-	-
+part	ai-brain/executor/must_read.py	ai-brain	executor	-	ai-brain.must-read	必読ノートの全文を分けて渡す（共通5つ＋今のモード）	-	-
 part	ai-brain/executor/health_judge.py	ai-brain	executor	-	ai-brain.health-judge	ヘルス判定機（Dock が照会）	-	-
 part	ai-brain/executor/keyword_recall_helper.py	ai-brain	executor	-	-	想起補助	-	-
 part	ai-brain/executor/recall_runtime.py	ai-brain	executor	-	-	想起の期限・提示記録と独立期待観測	-	-
@@ -41,6 +42,7 @@ part	team/rules/codex-agents/	team	rules	-	-	Codex職種の名前・用途・必
 part	team/data/profile.md.sample	team	data	-	-	配役表の雛形	-	-
 part	team/data/models.conf.sample	team	data	-	-	モデル定義の雛形	-	-
 part	team/executor/profile_resolve.py	team	executor	-	team.profile-resolve	解決器	-	-
+part	team/executor/session_mode.py	team	executor	-	team.session-mode	会話ごとの今のモードの記録と切り替え	-	-
 part	team/connect/claude-code/role_candidates.py	team	connect	claude-code	team.role-candidates	候補一覧（settings 許可行と寄与の照会文が名指す）	-	-
 part	team/connect/claude-code/claude-exec.sh	team	connect	claude-code	team.claude-exec	職種の起動（claude -p）	-	-
 part	team/connect/claude-code/claude_exec.py	team	connect	claude-code	-	職種の起動の lib	-	-
@@ -49,6 +51,7 @@ part	team/connect/claude-code/guard_common.sh	team	connect	claude-code	-	委任�
 part	team/connect/claude-code/inprocess-gate.sh	team	connect	claude-code	-	委任の柵	-	link:$HOME/.claude/hooks/inprocess-gate.sh
 part	team/connect/claude-code/delegation-gate-v2.sh	team	connect	claude-code	-	委任の柵	-	link:$HOME/.claude/hooks/delegation-gate-v2.sh
 part	team/connect/claude-code/profile-status.sh	team	connect	claude-code	team.session-status	合成器の寄与（枠 opening・directive5・machine_role 保留・profile-warning）	-	-
+part	team/connect/claude-code/mode-remind.sh	team	connect	claude-code	-	モード名に気づいたら切り替えコマンドを示す	-	link:$HOME/.claude/hooks/mode-remind.sh
 part	team/connect/codex/codex-exec.sh	team	connect	codex	team.codex-exec	Codex の口	-	-
 part	team/connect/codex/project-leader.py	team	connect	codex	team.project-leader	親の切り離し起動・記録・回収・一度だけの復旧・案件別表示と全案件の読取一覧	-	-
 part	team/data/workflow.json	team	data	-	team.workflow-settings	案件内の相談往復上限と全案件一覧の更新間隔の共通設定	-	-
@@ -120,6 +123,7 @@ suite	tests/test-health-judge.sh	ai-brain	-	-	-	-	-	-
 suite	tests/test-install-backup.sh	ai-brain	-	-	-	-	-	-
 suite	tests/test-install-maintenance.sh	ai-brain	-	-	-	-	-	-
 suite	tests/test-maintenance.sh	ai-brain	-	-	-	-	-	-
+suite	tests/test-mode-notes.sh	team	-	-	-	-	-	-
 suite	tests/test-maintenance-kick.sh	ai-brain	-	-	-	-	-	-
 suite	tests/test-maintenance-run-step.sh	ai-brain	-	-	-	-	-	-
 suite	tests/test-personal-link-check.sh	ai-brain	-	-	-	-	-	-

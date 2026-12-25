@@ -147,7 +147,7 @@ with tempfile.TemporaryDirectory(prefix='codex-boot-read-') as directory:
                          + '" "$@"; fi\nprintf \'%s\\n\' \'{"stage":"OK","sources":{"recall":{}}}\'\n')
         probe.chmod(0o755)
         case_env = dict(env, HOME=str(work / 'complete'), PATH=str(bindir) + os.pathsep + env['PATH'])
-        result = subprocess.run(['bash', str(hook)], env=case_env, text=True,
+        result = subprocess.run(['bash', str(hook)], input='{}', env=case_env, text=True,
                                 capture_output=True, timeout=10)
         expected = {note: (work / 'complete/Data/obsidian' / note).read_text() for note in notes}
         full_content(result, expected)

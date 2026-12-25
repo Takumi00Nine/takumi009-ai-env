@@ -26,7 +26,7 @@ with tempfile.TemporaryDirectory(prefix='project-leader-test-') as temporary:
     note = root / 'vault/Projects/example.md'
     note.parent.mkdir(parents=True)
     note.write_text('## 目的\nfixture\n## Tasks\n')
-    notes = 'absolute-rules core-conduct core-workflow coding-delegation worker-role-prompts vault-operation codex-exec-worker session-handoff project-tasks-format'.split()
+    notes = 'absolute-rules core-conduct core-workflow coding-delegation worker-role-prompts vault-operation codex-exec-worker session-handoff project-tasks-format mode-team'.split()
     for name in notes:
         (prefs / (name + '.md')).write_text('fixture ' + name)
     # Only the notification mouth may call cmux; any screen operation fails.
@@ -121,12 +121,12 @@ sys.exit(3 if (root / 'error').exists() else 0)
 
     parent_env = dict(env, AIENV_CODEX_WORKER='0', AIENV_CODEX_PROJECT_LEADER='1')
     hook = subprocess.run(['bash', str(repo / 'team/connect/codex/session-start-read.sh')],
-                          env=parent_env, capture_output=True, text=True, check=True)
+                          env=parent_env, stdin=subprocess.DEVNULL, capture_output=True, text=True, check=True)
     context = json.loads(hook.stdout)['hookSpecificOutput']['additionalContext']
     assert '親の必読' in context and '外部脳ヘルス' not in context and '不足' not in context
     worker_hook = subprocess.run(['bash', str(repo / 'team/connect/codex/session-start-read.sh')],
                                  env=dict(parent_env, AIENV_CODEX_WORKER='1'),
-                                 capture_output=True, text=True, check=True)
+                                 stdin=subprocess.DEVNULL, capture_output=True, text=True, check=True)
     assert json.loads(worker_hook.stdout)['hookSpecificOutput']['additionalContext'] == ''
     check('parent SessionStart does not run the Mac leader bootstrap')
 

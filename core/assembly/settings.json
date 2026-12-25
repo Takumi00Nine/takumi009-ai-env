@@ -138,6 +138,54 @@
           },
           {
             "type": "command",
+            "command": "$HOME/.claude/hooks/bootstrap-vault.sh --part 1 8",
+            "timeout": 15,
+            "statusMessage": "必読ノートの全文を注入中（1/8）"
+          },
+          {
+            "type": "command",
+            "command": "$HOME/.claude/hooks/bootstrap-vault.sh --part 2 8",
+            "timeout": 15,
+            "statusMessage": "必読ノートの全文を注入中（2/8）"
+          },
+          {
+            "type": "command",
+            "command": "$HOME/.claude/hooks/bootstrap-vault.sh --part 3 8",
+            "timeout": 15,
+            "statusMessage": "必読ノートの全文を注入中（3/8）"
+          },
+          {
+            "type": "command",
+            "command": "$HOME/.claude/hooks/bootstrap-vault.sh --part 4 8",
+            "timeout": 15,
+            "statusMessage": "必読ノートの全文を注入中（4/8）"
+          },
+          {
+            "type": "command",
+            "command": "$HOME/.claude/hooks/bootstrap-vault.sh --part 5 8",
+            "timeout": 15,
+            "statusMessage": "必読ノートの全文を注入中（5/8）"
+          },
+          {
+            "type": "command",
+            "command": "$HOME/.claude/hooks/bootstrap-vault.sh --part 6 8",
+            "timeout": 15,
+            "statusMessage": "必読ノートの全文を注入中（6/8）"
+          },
+          {
+            "type": "command",
+            "command": "$HOME/.claude/hooks/bootstrap-vault.sh --part 7 8",
+            "timeout": 15,
+            "statusMessage": "必読ノートの全文を注入中（7/8）"
+          },
+          {
+            "type": "command",
+            "command": "$HOME/.claude/hooks/bootstrap-vault.sh --part 8 8",
+            "timeout": 15,
+            "statusMessage": "必読ノートの全文を注入中（8/8）"
+          },
+          {
+            "type": "command",
             "command": "$HOME/.claude/hooks/check-sub-update.sh",
             "timeout": 10,
             "statusMessage": "外部脳リポジトリの未反映更新を確認中"
@@ -157,6 +205,11 @@
           {
             "type": "command",
             "command": "$HOME/.claude/hooks/vault-recall.sh --leader claude --observe",
+            "timeout": 5
+          },
+          {
+            "type": "command",
+            "command": "$HOME/.claude/hooks/mode-remind.sh",
             "timeout": 5
           },
           {

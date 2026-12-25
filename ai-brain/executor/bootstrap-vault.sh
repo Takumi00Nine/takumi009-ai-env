@@ -1,6 +1,6 @@
 #!/bin/bash
-# 読込（AI Brain の SessionStart 寄与）: 必読ノートの Read 指示と外部脳ヘルス節を出す。
-# 全文は注入しない（大きいとハーネスがファイルへ退避し先頭しか見えない）＝「各ファイルを Read で全文読め」の短い指示だけを出す。
+# 読込（AI Brain の SessionStart 寄与）: 必読ノートの一覧・そろったかの確認の指示と、外部脳ヘルス節を出す。
+# 全文はここでは渡さない（1 つの注入は 1 万字で切れる）＝must_read.py が分けて渡す（[[Decisions/2026-12-26-mode-notes-and-boot-injection]]）。
 # 使い方: stdin＝hook JSON（session_id・source を観測記録に使う）。
 #   --slots   自分の全枠を 1 回で返す＝{"slots":{"must-read":"<文>","health":"<文>"}}（SessionStart の合成器が起動する形）
 #   引数なし  空でない枠を枠順（must-read・health）に空行 1 つで連結し hook 形（additionalContext）で返す（shell からの読込の入口）
@@ -178,7 +178,7 @@ for f in "${FILES[@]}"; do
   if [ -f "$abs" ]; then
     lines=$(wc -l < "$abs" | tr -d ' ')
     list="$list
-  - $abs  （全${lines}行：Readで全文を読むこと）"
+  - $abs  （全${lines}行）"
     present_count=$((present_count + 1))
   elif is_local_only_file "$f"; then
     missing_count=$((missing_count + 1))
@@ -206,11 +206,16 @@ compute_health_section 2>/dev/null
 [ -n "$HEALTH_OBS_TMP" ] && rm -f "$HEALTH_OBS_TMP" 2>/dev/null
 
 # 枠 must-read（「重要: …」から「④ …」まで）と枠 health（ヘルス節＋節の外の ℹ️ 行）。末尾に改行を付けない。
-SLOT_MUST_READ="重要: 必読ノートの全文はこのメッセージには注入されていない。
-① タスクに着手する前に、以下の${present_count}ファイルを全文読む:
+if [ "$HOOK_SOURCE" = "resume" ]; then
+  delivery="会話の再開なので、必読ノートの全文は渡し直していない（前に渡した本文が会話に残っている）。"
+else
+  delivery="必読ノートの全文は、別の注入【必読ノート n/N】に分けて渡している。"
+fi
+SLOT_MUST_READ="重要: ${delivery}
+① タスクに着手する前に、以下の${present_count}ファイルと今のモードのノート（⑤）の本文が全部そろっているかを確かめる。欠け・途中切れ・⚠️不足があれば、そのファイルを Read で全文読む:
 $list
 
-② 上記を読み終えるまで作業しない。不足があれば読了扱いにせず、最初の応答で本人に伝える。
+② 上記がそろうまで作業しない。不足があれば読了扱いにせず、最初の応答で本人に伝える。
 ④ 正本: $VAULT/Preferences/core-workflow.md §5・$VAULT/Preferences/core-worker.md §4・$VAULT/Preferences/vault-operation.md"
 SLOT_HEALTH="${HEALTH_SECTION}${HEALTH_INFO_LINE:+
 

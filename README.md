@@ -38,6 +38,7 @@ takumi009-ai-env/
 │   ├── connect/                # Installed leader-hook configuration and trust observation
 │   │   └── leader-hooks/
 │   ├── executor/               # vault-recall.sh, bootstrap-vault.sh (SessionStart contribution), backup-vault.sh,
+│   │                           # must_read.py (hands over the full must-read notes in parts),
 │   │                           # maintenance.sh / maintenance-kick.sh, export-public-vault.sh, health_judge.py,
 │   │                           # the Vault detectors (maintenance_run_step.py, vault_inventory.py, vault_lib.py)
 │   ├── assembly/                # install-backup.sh, install-maintenance.sh, the 2 LaunchAgent plists (backup-vault / maintenance)
@@ -221,6 +222,12 @@ cmux Dock's "Project"/"Task" panes — details = `Decisions/2026-09-15-cmux-dock
 #### Declaring the project for a cmux workspace (`dock/executor/cmux-task-declare.sh`)
 
 The "Task" pane shows the Tasks section of the project declared for the **focused cmux workspace**. Declare once per workspace with `~/Workspace/Tools/takumi009-ai-env/dock/executor/cmux-task-declare.sh set <slug>` (the leader runs it, never the hook). The declaration is keyed by the workspace UUID, which cmux keeps across restarts: after a cmux restart the declaration is still alive in the same (restored) workspace, so nothing needs to be re-declared there. A new workspace (freshly opened, or not restored) starts undeclared — the SessionStart injection (the `declare6` line contributed by the Dock declaration-state part, shown through the `bootstrap-vault.sh`-registered composer) shows the declaration state of the calling workspace (`宣言済み: <slug>` / `未宣言` / `宣言状態 不明`, plus `宣言記録破損` when the record file is unreadable), so read that line and declare once when it says `未宣言`. `list` / `unset` / `prune` are the other subcommands (the weekly maintenance runs `prune`).
+
+### Must-read notes and modes
+
+At the start of a conversation and after compaction, the leader receives the full text of the five common must-read notes plus the note of the current mode (`Preferences/mode-solo.md`, `mode-lean.md` or `mode-team.md`). One hook output is cut at 10,000 characters, so `settings.json` registers `bootstrap-vault.sh --part K 8` eight times and each call returns one part. Unused slots print nothing; a missing note or a shortage of slots is reported in the text. Resuming a conversation hands over nothing, because the text is still there.
+
+To change the mode of the current conversation, run `python3 team/executor/session_mode.py switch <solo|lean|team>`. It records the mode for that conversation only (`~/.claude/logs/session-mode/`) and prints the rules of the new mode. A new conversation starts with `team_mode` from the local profile.
 
 ### Detached project leaders (stage 1, main machine)
 
@@ -541,6 +548,7 @@ takumi009-ai-env/
 │   ├── connect/                # 配置済みリーダーフックの構成・信頼状態の観測
 │   │   └── leader-hooks/
 │   ├── executor/               # vault-recall.sh・bootstrap-vault.sh（SessionStart 合成器への寄与）・
+│   │                           # must_read.py（必読ノートの全文を分けて渡す）・
 │   │                           # backup-vault.sh・maintenance.sh／maintenance-kick.sh・export-public-vault.sh・
 │   │                           # health_judge.py・Vault の検出器群
 │   │                           # （maintenance_run_step.py・vault_inventory.py・vault_lib.py）
@@ -734,6 +742,12 @@ cmux Dock の「Project」／「Task」枠の詳細＝Vault の `Decisions/2026-
 #### 案件宣言の使い方（`dock/executor/cmux-task-declare.sh`）
 
 「Task」枠は、**フォーカス中の cmux ワークスペース**に宣言された案件の Tasks 節を出す。宣言はワークスペースごとに 1 回＝`~/Workspace/Tools/takumi009-ai-env/dock/executor/cmux-task-declare.sh set <slug>`（実行はリーダー。フックは呼ばない）。宣言の鍵はワークスペースの UUID で、cmux は再起動を越えて UUID を保持する＝**cmux の再起動後も同じワークスペースでは宣言が生きている**ので、そこでは宣言し直さなくてよい。新しいワークスペース（新規に開いた・復元されなかった）は未宣言から始まる＝SessionStart の注入文（`bootstrap-vault.sh` の登録名で動く合成器が組む、Dock の宣言状態の寄与＝⑥の行）が呼び出し元ワークスペースの**宣言状態**（`宣言済み: <slug>`／`未宣言`／`宣言状態 不明`・記録が読めないときは `宣言記録破損` も）を出すので、その行を見て `未宣言` なら 1 回宣言する。他のサブコマンド＝`list`／`unset`／`prune`（週次メンテが `prune` を実行する）。
+
+### 必読ノートとモード
+
+会話の始まりと要約の後に、共通の必読5ノートと今のモードのノート（`Preferences/mode-solo.md`・`mode-lean.md`・`mode-team.md` のどれか1つ）の全文がリーダーへ渡ります。フックの出力は1つ1万字で切れるため、`settings.json` に `bootstrap-vault.sh --part K 8` を8回登録し、1回ごとに1つ分を返します。余った枠は何も出さず、ノートの不足や枠の不足は本文で知らせます。会話の再開では本文が残っているので渡しません。
+
+今の会話のモードを変えるときは `python3 team/executor/session_mode.py switch <solo|lean|team>` を実行します。その会話の分だけを記録し（`~/.claude/logs/session-mode/`）、切り替え先の決まりを表示します。新しい会話は、配役表の `team_mode` で始まります。
 
 ### 切り離したプロジェクトリーダー（段階1・メイン機）
 

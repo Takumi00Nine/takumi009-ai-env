@@ -245,7 +245,7 @@ echo "=== 13. --add-dir: 指定順に渡る（新規・resume・--project-leader
     assert_true "--add-dir $d は exit 2・codex 未起動" "$([ "$rc" -eq 2 ] && [ ! -s "$LOG" ] && echo 1 || echo 0)"
   done
 
-  for n in absolute-rules core-conduct core-workflow coding-delegation worker-role-prompts vault-operation codex-exec-worker session-handoff project-tasks-format cmux-notifications; do
+  for n in absolute-rules core-conduct core-workflow coding-delegation worker-role-prompts vault-operation codex-exec-worker session-handoff project-tasks-format mode-team; do
     echo x > "$PREFS_WORK/$n.md"
   done
   : > "$LOG"; rc=0

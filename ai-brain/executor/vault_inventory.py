@@ -69,6 +69,8 @@ BOOTSTRAP_FILES = [
     "Personal/profile-personal.md",
     "Preferences/vault-operation.md",
 ]
+# 今のモードの 1 つだけが共通の必読と一緒に渡る（must_read.py の MODE_NOTES と同期）。合計には一番大きいものを足す。
+MODE_NOTES = ["Preferences/mode-solo.md", "Preferences/mode-lean.md", "Preferences/mode-team.md"]
 # 2026-08-30 §9.0 A-1-3波及改修（本人承認済み・リーダー裁定）に伴う再基準化:
 # BOOTSTRAP_FILESへcore-conduct.md・core-workflow.mdを追加した結果、必読
 # 集合の実測がメイン機で274行/44,563バイト（旧閾値150行/20,480バイトを
@@ -411,6 +413,20 @@ def main():
         total_bytes += n_bytes
         total_lines += n_lines
         size_rows.append((f, n_lines, n_bytes, n_lines > SIZE_LIMIT_LINES))
+    mode_sizes = []
+    for f in MODE_NOTES:
+        p = VAULT / f
+        if not p.is_file():
+            missing_bootstrap_files.append(f)
+            continue
+        n_lines = len(p.read_text(encoding="utf-8").splitlines())
+        n_bytes = p.stat().st_size
+        mode_sizes.append((n_bytes, n_lines))
+        size_rows.append((f, n_lines, n_bytes, n_lines > SIZE_LIMIT_LINES))
+    if mode_sizes:
+        largest_bytes, largest_lines = max(mode_sizes)
+        total_bytes += largest_bytes
+        total_lines += largest_lines
 
     # 7. Fragments 統計（直近14日）
     frag_files, frag_entries, promoted_total = 0, 0, 0
@@ -513,7 +529,7 @@ def main():
             stale_hits, lambda r: f"- `{r[0]}:{r[1]}` 【{r[2]}】 {r[3]}")
 
     L.append("")
-    L.append(f"## 5. 必読{len(BOOTSTRAP_FILES)}ファイルの注入サイズ")
+    L.append(f"## 5. 必読{len(BOOTSTRAP_FILES)}ファイル＋モードのノート（一番大きいもの）の注入サイズ")
     L.append(f"合計 {total_lines} 行 / {total_bytes:,} bytes"
              f"（目安 {SIZE_LIMIT_TOTAL_LINES} 行 / {SIZE_LIMIT_TOTAL:,} bytes）"
              + (" ⚠️ **要圧縮**"

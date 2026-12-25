@@ -1,7 +1,7 @@
 #!/bin/bash
 # 配役表の状態（Team の SessionStart 寄与）: 開幕1行（🧭 モード行＋配役表セグメント）・行動則⑤・machine_role 保留行・
 # ローカル実体プロファイルの警告を出す。
-# 使い方: stdin＝hook JSON（読み捨てる）。
+# 使い方: stdin＝hook JSON（session_id で、この会話の途中で切り替えたモードを引く）。
 #   --slots   自分の全枠を 1 回で返す＝{"slots":{"opening":…,"directive5":…,"role-hold":…,"profile-warning":…}}
 #             （空の枠は ""・文の末尾に改行を付けない。SessionStart の合成器が起動する形）
 #   引数なし  空でない枠を枠順（opening・directive5・role-hold・profile-warning）に空行 1 つで連結し hook 形で返す
@@ -18,7 +18,7 @@ STATUS_SELF_DIR="$(cd -P "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 : "${AIENV_AGENTS_DIR:=${STATUS_SELF_DIR%/*/*/*}/team/rules/agents}"
 
 # 開幕1行（team_mode＝solo|lean|team|unknown）。builtin だけで書く（外部プロセスを起こさない）。
-# 文面の正本＝Preferences/core-conduct.md §1。
+# 文面の正本＝Preferences/mode-{solo,lean,team}.md「開幕1行」（未確定の行は core-conduct.md §1）。
 compose_team_mode_line() {   # $1 = solo|lean|team|unknown
   case "$1" in
     solo) TEAM_MODE_LINE='🧭 現在＝単独モード（リーダーが全工程を自分で行います。第三者検証はありません）。他のモード＝軽量／チーム。切り替えたいときは言ってください' ;;
@@ -30,7 +30,9 @@ compose_team_mode_line() {   # $1 = solo|lean|team|unknown
 
 # DIRECTIVE ⑤（オーケストレーター行動則）をモード別に組み立てる（先頭に「⑤ 」を含む）。
 compose_team_mode_directive5() {   # $1 = solo|lean|team|unknown
-  TEAM_MODE_DIRECTIVE5="⑤ team_mode=$1。正本: ~/Data/obsidian/Preferences/core-workflow.md §1・§2・§4・~/Data/obsidian/Preferences/coding-delegation.md・~/Data/obsidian/Preferences/vault-operation.md"
+  local note="今のモードのノート: ~/Data/obsidian/Preferences/mode-$1.md"
+  [ "$1" = "unknown" ] && note="モードが読めない（どのモードで進めるかを本人に確かめる）"
+  TEAM_MODE_DIRECTIVE5="⑤ team_mode=$1。${note}。本人がモードを変えたら、次の作業の前に実行する: python3 ~/Workspace/Tools/takumi009-ai-env/team/executor/session_mode.py switch <solo|lean|team>。正本: ~/Data/obsidian/Preferences/core-workflow.md §1・§2・§4・~/Data/obsidian/Preferences/coding-delegation.md・~/Data/obsidian/Preferences/vault-operation.md"
 }
 
 # テスト専用: BOOTSTRAP_PRINT_TEAM_MODE_LINES_ONLY=1 なら開幕1行4本を1行1本で出して即終了する（本処理には進まない）。
@@ -116,8 +118,7 @@ resolve_local_profile() {
   fi
 }
 
-# stdin（hook JSON）は使わないが読み切る（書き手のパイプを先に閉じない）。
-cat >/dev/null 2>&1 || true
+SESSION_ID="$(cat 2>/dev/null | jq -r '.session_id // ""' 2>/dev/null)"
 
 # ローカル実体プロファイル: 必読リストには載せない。解決の成否・schema_version・machine_role・照会コマンドは
 # 🧭モード行の末尾セグメントへ織り込む。失敗時は「利用不可（区分）」を同じセグメントに出す（AI は最小能力として振る舞う）。
@@ -160,6 +161,9 @@ if [ "$profile_kind" = "OK" ] && [ "$profile_has_unknown_extra" = "0" ]; then
   [ "$tm_rest" != "$profile_status" ] && team_mode="${tm_rest%%"$tm_tab"*}"
 fi
 case "$team_mode" in solo|lean|team) : ;; *) team_mode="unknown" ;; esac
+# この会話の途中で切り替えた記録があれば、配役表の値より優先する（要約の後も今のモードを出す）。
+recorded_mode="$(python3 "$STATUS_SELF_DIR/../../executor/session_mode.py" recorded --session "$SESSION_ID" 2>/dev/null)"
+[ -n "$recorded_mode" ] && team_mode="$recorded_mode"
 compose_team_mode_line "$team_mode"
 compose_team_mode_directive5 "$team_mode"
 
@@ -197,7 +201,7 @@ if [ "$BOOTSTRAP_ENABLE_LOCAL_PROFILE" = "1" ]; then
 fi
 
 # 枠（末尾に改行を付けない）。opening＝転記指示＋🧭 行＋⚠️ 行／profile-warning＝見出し＋警告（警告が無ければ空）。
-SLOT_OPENING="【開幕1行】正本: ~/Data/obsidian/Preferences/core-conduct.md §1
+SLOT_OPENING="【開幕1行】正本: 今のモードのノート（⑤）
 ${TEAM_MODE_LINE}"
 SLOT_PROFILE_WARNING="${LOCAL_PROFILE_WARNING:+【ローカル実体プロファイル】
 $LOCAL_PROFILE_WARNING}"

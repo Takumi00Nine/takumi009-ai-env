@@ -2,6 +2,8 @@
 # SessionStart 合成器（Core）: 寄与 3 を台帳の鍵で引いて各 1 回起動し、配置表の順に 1 つの additionalContext で出す。
 # 寄与の起動＝`<寄与> --slots`（stdin は受けた hook JSON のまま）→ {"slots":{"<枠名>":"<文>",…}}。
 # ワーカー（stdin JSON に agent_type が付く／他セッションがリーダーのチーム config.json に自分の session_id が載る）には何も注入しない。
+# --part K N ＝必読ノートの全文を分けた K 個目（全 N 枠）だけを出す（1 つの注入は 1 万字で切れるため、settings に番号違いで N 個登録する）。
+#   会話の再開（source=resume）では出さない＝本文が会話に残っている。出せなかった分は枠 must-read の案内で AI が Read する。
 # 縮退: 鍵なし＝その寄与の枠を省く（予定された省略・記録なし）。台帳異常・寄与の不在・寄与の異常（非 0・契約の形でない・
 #   枠欠落）＝その寄与の枠を省き、本文の末尾に空行 1 つを置いて固定文 `LEDGER: …` を 1 件 1 行（同じ行を stderr へも）。
 # 寄与に独自の時間上限は足さない（全体は settings の hook timeout）。見出しは寄与が全部欠けても出す。
@@ -65,6 +67,16 @@ if [ "$is_worker" = "0" ] && [ -n "$SESSION_ID" ] && [ -d "$TEAMS_DIR" ]; then
 fi
 # ワーカーには何も注入しない（共通ルールの正本＝職種定義の共通ルール節。in-process ワーカーには本フックの注入が届かない）。
 [ "$is_worker" = "1" ] && exit 0
+
+if [ "${1:-}" = "--part" ]; then
+  [ "$(printf '%s' "$INPUT" | jq -r '.source // ""' 2>/dev/null)" = "resume" ] && exit 0
+  reader="$(bash "$LEDGER_TOOL" lookup ai-brain.must-read)" || exit 0
+  mode=""
+  if mode_tool="$(bash "$LEDGER_TOOL" lookup team.session-mode)"; then
+    mode="$(python3 "${mode_tool%%$'\n'*}" current --session "$SESSION_ID")"
+  fi
+  exec python3 "${reader%%$'\n'*}" part "$2" "$3" --mode "${mode:-unknown}"
+fi
 
 # warn_line <固定文> — 警告行を 1 件足す（同じ行は 1 回だけ）。同じ行を stderr へも。
 WARNINGS=""
