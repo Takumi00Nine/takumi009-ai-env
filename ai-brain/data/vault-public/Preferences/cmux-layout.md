@@ -1,6 +1,6 @@
 ---
 date: 2026-07-05
-updated: 2026-11-03
+updated: 2026-12-25
 tags: [preference, cmux, layout, agent-teams]
 project: meta
 related:
@@ -16,6 +16,8 @@ aliases:
 ---
 
 # cmux ワークスペースの標準レイアウト（リーダー＋成果物の最大2列）
+
+> ⚠️ 廃止（2026-12-25・[[Decisions/2026-12-25-stop-using-cmux]]）：AI の作業では cmux を使わない（アプリは本人の端末として残す）。資料の表示は [[Preferences/core-conduct]] §1、親の運用は [[Preferences/codex-exec-worker]] に従う。以下は履歴。
 
 claude-teams 運用時のワークスペースは**左＝リーダー／右＝成果物の最大2列**で構成する（2026-08-07 改定＝[[Decisions/2026-08-07-teammate-in-process-permanent]]）:
 

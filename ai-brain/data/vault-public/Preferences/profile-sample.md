@@ -1,6 +1,6 @@
 ---
 date: 2026-08-30
-updated: 2026-11-04
+updated: 2026-12-25
 tags: [preference, core, profile, sample, role-cast]
 project: takumi009-ai-env
 related:
@@ -69,10 +69,5 @@ aliases:
 3. プロファイルをサブ機用に編集（コピー直後はメイン機の値なので必須）: `machine_role: configured value=sub`／`role.leader: configured model=opus-high`／`no_read_paths: unavailable`（該当パスが無い機）／必要なら `team_mode`
 4. `core/assembly/update-sub.sh`（引数なし。pull→`install-sub.sh`→Preferences 再同期を毎回行う）。`AGENTS: dangling` が出たら表示されたファイルを削除。
 5. 確認: `python3 team/executor/profile_resolve.py resolve ~/.config/takumi009-ai-env/profile.md` → `OK schema_version=<期待版> … MACHINE_ROLE:sub`。新セッションの開幕1行でモードを確認。
-6. **cmux Dock の「Task」「Project」をサブ機でも出す（任意・ai-env＋dotfiles 導入機のみ）**: 表示元はその機のローカル Vault の Projects ノート（`## Tasks` 節）なので、データ同期は不要。**v3（2026-09-15）＝供給側（対応表生成・番号付け・Vault 解析・宣言 CLI）は ai-env の `~/Workspace/Tools/takumi009-ai-env/dock/executor/`、描画側（Dock 常駐）は dotfiles の `~/Workspace/Tools/dotfiles/cmux/`。symlink は使わない**（既定はどちらもリポジトリ内実体の絶対パス）。
-   - `cd ~/Workspace/Tools/takumi009-ai-env && git pull --ff-only && core/assembly/install-main.sh`（供給側の実体を配置。ai-env 未導入機は Dock 側が縮退表示）
-   - `cd ~/Workspace/Tools/dotfiles && git pull --ff-only && ./install.sh`（dotfiles 未導入の機は `core/assembly/install-sub.sh --with-dotfiles`）。install.sh が `~/.config/cmux/dock.json` の symlink・dock-guard LaunchAgent を整える。
-   - cmux を再起動 → dock-guard が Usage／Project／Task／System の4枠へ再シードする。
-   - セッション中にリーダーが `~/Workspace/Tools/takumi009-ai-env/dock/executor/cmux-task-declare.sh set <slug>` で宣言したときだけ表示される（`Projects/<slug>.md` に `## Tasks` 節が要る。宣言はフック化しない＝[[Decisions/2026-09-09-cmux-session-todo-operation]]）。
 
 ⚠️ update-sub.sh の失敗文面は原因を「配役表の machine_role が sub でない」と示すが、実際の起点は「プロファイルが旧 schema で固定キーが unknown 扱い」でも同じ文面になる（resolver の stderr は捨てられる）。まず resolve を直接叩いて何が読めているかを見る。

@@ -23,7 +23,7 @@ aliases:
 date: <YYYY-MM-DD>
 updated: <YYYY-MM-DD>
 tags: [project, <領域タグ>]
-project: <案件宣言と同じ slug（ノート名も同じ）>
+project: <案件の slug（ノート名と同じ）>
 status: active
 next: "<15字以内・次の一手>"
 related:

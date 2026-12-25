@@ -2,8 +2,9 @@
 date: 2026-06-14
 tags: [preference, git, github, security]
 project: meta
-updated: 2026-11-07
+updated: 2026-12-19
 related:
+  - "[[Preferences/ai-lab-workflow]]"
   - "[[Preferences/readme-bilingual]]"
   - "[[Decisions/2026-09-19-commit-free-push-by-visibility]]"
 aliases:
@@ -16,6 +17,8 @@ aliases:
 # git push運用と権限分担
 
 GitHub への commit/push の運用ルールと権限モデル。
+
+**GitHub の組織 `takumi009-ai-lab`（AI ラボ）のリポジトリは、先に [[Preferences/ai-lab-workflow]] を読む。** そこに無いことは本ノートに従う。
 
 ## 役割分担
 
