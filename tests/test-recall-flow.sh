@@ -56,7 +56,7 @@ role.leader: configured model=test
         (self.vault / 'Projects').mkdir(parents=True)
         for note in ('Preferences/absolute-rules.md', 'Preferences/core-conduct.md',
                      'Preferences/core-workflow.md', 'Personal/profile-personal.md',
-                     'Preferences/vault-operation.md'):
+                     'Preferences/vault-operation.md', 'Preferences/mode-team.md'):
             path = self.vault / note
             path.parent.mkdir(parents=True, exist_ok=True)
             path.write_text('# 必読\nfixture の全文\n')
@@ -213,7 +213,7 @@ role.leader: configured model=test
         self.assertFalse((self.home / '.claude/settings.json').exists())
         with patch.dict(os.environ, self.env, clear=True):
             self.assertIsNone(health.recall_connections()['codex'])
-        self.assertIn('必読5ファイル＝全文注入済み（5/5）', self.invoke_reader('codex'))
+        self.assertIn('必読6ファイル＝全文注入済み（6/6）', self.invoke_reader('codex'))
         # 新しい定義も、内容変更後には本人の信頼し直しが必要。
         config = self.home / '.codex/config.toml'
         config.write_text(config.read_text().split('\n[hooks.state.')[0])

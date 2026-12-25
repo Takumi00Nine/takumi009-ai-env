@@ -2,6 +2,7 @@
 # リーダーの SessionStart に、共通の必読5ファイルと今のモードのノートの全文を渡す。ワーカーは対象外。
 # 本体・Python の起動失敗は hooks.json の登録コマンドが不足JSONに変換する。
 AIENV_HOOK_INPUT="$(cat 2>/dev/null)" AIENV_CODEX_CONNECT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)" python3 - <<'PY'
+import importlib.util
 import json
 import os
 import subprocess
@@ -21,8 +22,9 @@ if os.environ.get("AIENV_CODEX_WORKER") != "1" and os.environ.get("AIENV_CODEX_P
     context = "親の必読は起動依頼の10文書参照に従い、全文を読む。正本は mode-team「親の仕事」。"
 elif os.environ.get("AIENV_CODEX_WORKER") != "1":
     sys.dont_write_bytecode = True
-    sys.path.insert(0, str(Path(lookup("ai-brain.must-read")).parent))
-    import must_read
+    spec = importlib.util.spec_from_file_location("notes_reader", lookup("ai-brain.must-read"))
+    reader = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(reader)
     try:
         session = json.loads(os.environ["AIENV_HOOK_INPUT"]).get("session_id") or ""
     except (ValueError, AttributeError):
@@ -30,9 +32,9 @@ elif os.environ.get("AIENV_CODEX_WORKER") != "1":
     switcher = lookup("team.session-mode")
     mode = subprocess.run([sys.executable, switcher, "current", "--session", session],
                           capture_output=True, text=True).stdout.strip() or "unknown"
-    rows = must_read.load(mode)
-    sections = [f"⚠️ 不足：{must_read.vault() / note}（{reason}）" if body is None
-                else f"## {must_read.vault() / note}（{len(body.splitlines())} 行）\n{body}"
+    rows = reader.load(mode)
+    sections = [f"⚠️ 不足：{reader.vault() / note}（{reason}）" if body is None
+                else f"## {reader.vault() / note}（{len(body.splitlines())} 行）\n{body}"
                 for note, body, reason in rows]
     missing = sum(body is None for _, body, _ in rows)
     opening = (

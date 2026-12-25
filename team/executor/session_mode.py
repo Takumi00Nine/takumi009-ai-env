@@ -39,7 +39,7 @@ def recorded(session):
 
 
 def profile_mode():
-    """配役表の team_mode。判定は解決器に任せ、開幕の表示（profile-status.sh）と同じ条件で読む。"""
+    """配役表の team_mode。判定は解決器に任せ、開幕の表示と同じ条件で読む。"""
     if os.environ.get("BOOTSTRAP_ENABLE_LOCAL_PROFILE") == "0":
         return "unknown"
     path = Path(os.environ.get("AIENV_LOCAL_PROFILE_PATH")
