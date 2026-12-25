@@ -38,10 +38,9 @@ class Fixture:
         self.note.write_text('## 目的\nfixture goal\n## Tasks\n', encoding='utf-8')
         for name in notes:
             (self.prefs / (name + '.md')).write_text('fixture reference', encoding='utf-8')
-        # read-screen is the only cmux operation needed to register a display.
+        # Any cmux screen operation fails: the parent needs no screen.
         # The real notify mouth uses this fake cmux; all other destinations are omitted.
         self.executable('cmux', '''#!/bin/sh
-if [ "$1" = read-screen ]; then [ ! -e "$ACCEPT_ROOT/no-screen" ]; exit $?; fi
 if [ "$1" = notify ]; then printf '%s\\n' "$*" >> "$ACCEPT_ROOT/notices"; exit 0; fi
 exit 9
 ''')
@@ -49,7 +48,8 @@ exit 9
 import json, os, pathlib, subprocess, sys
 root = pathlib.Path(os.environ['ACCEPT_ROOT'])
 with (root / 'calls.jsonl').open('a') as stream:
-    stream.write(json.dumps({'argv':sys.argv[1:], 'prompt':sys.stdin.read()}) + '\\n')
+    stream.write(json.dumps({'argv':sys.argv[1:], 'prompt':sys.stdin.read(),
+        'screen':[key for key in ('CMUX_WORKSPACE_ID', 'CMUX_SURFACE_ID') if key in os.environ]}) + '\\n')
 print(json.dumps({'type':'thread.started','thread_id':'fixture-thread'}), flush=True)
 subprocess.run([sys.executable, os.environ['ACCEPT_CLI'], 'report', '--state-dir',
     os.environ['ACCEPT_STATE'], '--file', str(root / 'checkpoint.json')],
@@ -101,8 +101,7 @@ pathlib.Path(sys.argv[sys.argv.index('-o') + 1]).write_text('fixture final respo
     def init(self, ok=True):
         return self.run('init', '--project', self.slug, '--project-dir', self.project,
                         '--cwd', self.project, '--note', self.note, '--goal', 'fixture goal',
-                        '--source', 'fixture goal reference', '--workspace', 'fixture-workspace',
-                        '--surface', 'fixture-surface', '--candidate', 'fixture-candidate',
+                        '--source', 'fixture goal reference', '--candidate', 'fixture-candidate',
                         '--model', 'fixture-model', '--effort', 'high', '--selection-ref', self.usage,
                         '--sandbox', 'danger-full-access', ok=ok)
 
@@ -259,14 +258,17 @@ def test_a12(f):
 
 
 def test_a15_prerequisites(f):
-    # ノート拒否は既存スイート。ここでは未宣言と消えた画面の経路を確認。
-    f.declaration.write_text('{"version":1,"workspaces":{}}')
-    f.init(ok=False)
-    assert not f.state.exists() and not (f.root / 'calls.jsonl').exists()
-    f.declaration.write_text(json.dumps({'version':1, 'workspaces':{'fixture-workspace':f.slug}}))
-    (f.root / 'no-screen').touch()
-    f.init(ok=False)
-    assert not f.state.exists() and not (f.root / 'calls.jsonl').exists()
+    # ノート拒否は既存スイート。ここでは cmux の画面も宣言もなしで親が動くことを確認。
+    f.declaration.unlink()
+    f.env.update(CMUX_WORKSPACE_ID='caller-workspace', CMUX_SURFACE_ID='caller-surface')
+    f.init()
+    # 画面を持っていた頃の記録でも、同じ会話を再開できる。
+    record = f.state / 'project.json'
+    record.write_text(json.dumps(dict(json.loads(record.read_text()), workspace='old', surface='old')))
+    assert f.execute()['status'] == 'finished'
+    assert f.execute('resume')['status'] == 'finished'
+    # 呼び出し元の端末の番号を Codex へ渡さない（cmux に表示させない）。
+    assert [call['screen'] for call in f.calls()] == [[], []]
 
 
 def test_a15_reply(f):
@@ -314,7 +316,7 @@ cases = [
     ('A6補足: 作成/実行の体制と担当・順序を残し、退役後はノートの要点を参照できる', test_a6_supplement),
     ('A10: 締め・生ログ整理後も記録を回収し、保存会話で継続できる', test_a10),
     ('A12: 複数案件の判断待ちと書いたノート一覧を回収し、CLIはVaultを変更しない', test_a12),
-    ('A15: 宣言・画面が欠けた案件は親を起動しない', test_a15_prerequisites),
+    ('A15: cmux の画面と宣言がなくても親を起動・再開する', test_a15_prerequisites),
     ('A15: 承認回答と理由を同じ親へ渡す', test_a15_reply),
 ]
 with tempfile.TemporaryDirectory(prefix='project-leader-acceptance-') as temporary:

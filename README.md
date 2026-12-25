@@ -226,21 +226,20 @@ The "Task" pane shows the Tasks section of the project declared for the **focuse
 
 `team/connect/codex/project-leader.py` manages one project and one saved parent conversation through the existing `codex-exec.sh --project-leader`. Every start/resume supplies references to the ten parent must-read notes; role bodies stay in Preferences. Worker calls retain `--role`, their three notes and `AIENV_CODEX_WORKER=1`. Parent SessionStart uses the parent reference without running the Mac leader's bootstrap.
 
-First agree on the goal, prepare the project's `docs/work/output` and initial Projects note (Tasks heading only), create the project's cmux screen, and declare it with `cmux-task-declare.sh set`. Register the parent only after that preparation. All paths below come from the caller. `$STATE` must be a **private directory in project output, outside every git repository**, including the program's repository. Do not put real project names, conversations or reports in this repository.
+First agree on the goal, prepare the project's `docs/work/output` and initial Projects note (Tasks heading only). No cmux screen or declaration is needed. Register the parent only after that preparation. All paths below come from the caller. `$STATE` must be a **private directory in project output, outside every git repository**, including the program's repository. Do not put real project names, conversations or reports in this repository.
 
 ```bash
 LEADER="$PWD/team/connect/codex/project-leader.py"
-# In the project's left terminal, or as cmux new-workspace --command:
+# Optional, in any terminal:
 python3 "$LEADER" view --state-dir "$STATE" --watch
 ```
 
-The viewer shows “preparing” before registration. The standard parent policy requires explicitly passing `--sandbox danger-full-access`, so the parent can write private state and the Projects note outside its cwd. Keep its assigned scope in the request and its cwd limited to the target worktree. From the Mac leader's terminal, after creating and declaring the project screen:
+The viewer shows “preparing” before registration. The standard parent policy requires explicitly passing `--sandbox danger-full-access`, so the parent can write private state and the Projects note outside its cwd. Keep its assigned scope in the request and its cwd limited to the target worktree. From the Mac leader's terminal:
 
 ```bash
 python3 "$LEADER" init --state-dir "$STATE" --project "$SLUG" \
   --project-dir "$PROJECT" --cwd "$WORKTREE" --note "$NOTE" \
   --goal "Approved goal" --source "$GOAL_REFERENCE" \
-  --workspace "$WORKSPACE_UUID" --surface "$LEFT_SURFACE" \
   --candidate "$CANDIDATE" --model "$MODEL" --effort "$EFFORT" \
   --selection-ref "$SELECTION_REFERENCE" --sandbox danger-full-access
 python3 "$LEADER" start --state-dir "$STATE" --prompt-file "$REQUEST" --usage-ref "$USAGE_CHECK"
@@ -256,7 +255,7 @@ At the start of each turn, use `overview` to find pending decisions, finished pa
 
 `recover --state-dir "$STATE" --prompt-file "$RECOVERY_REQUEST" --usage-ref "$NEW_USAGE_CHECK"` permits **one** recovery attempt, in the saved conversation, after the old processes end. It asks only to inspect every assignee's execution, stopping point, differences and unfinished work, and restore records without new production. Normal resume stays blocked until the parent records `recovery-complete` and exits successfully with a report. A failed attempt stays unconfirmed and returns to the Mac leader; there is no restart daemon.
 
-Restore a closed screen by creating a replacement with the same `view --watch` command, declaring the project there, then calling `display --state-dir "$STATE" --workspace "$NEW_WORKSPACE_UUID" --surface "$NEW_LEFT_SURFACE"`. This changes only the display mapping; it never starts/resumes Codex. The existing right column remains available for artifacts. `view` shows recent execution events, wrapper results and the latest report; `--lines` and `--interval` control the display (interval defaults to `AIENV_LEADER_VIEW_INTERVAL`, otherwise 5 seconds).
+The parent has no screen and never calls cmux; closing a viewer does not affect it. `view` only reads the records and never starts/resumes Codex. It shows recent execution events, wrapper results and the latest report; `--lines` and `--interval` control the display (interval defaults to `AIENV_LEADER_VIEW_INTERVAL`, otherwise 5 seconds).
 
 #### All-project overview (stage 4)
 
@@ -291,7 +290,7 @@ Use pending decisions, consultation outcomes/next actions and review states to c
 
 | File | Contents and writes |
 |---|---|
-| `project.json` | Project folder/note, agreed goal/source, display, saved selection/conversation, latest run and recovery attempt flag. `init` creates it; lifecycle and `display` update it. |
+| `project.json` | Project folder/note, agreed goal/source, saved selection/conversation, latest run and recovery attempt flag. `init` creates it; lifecycle commands update it. Records made before 2026-12-25 may also hold unused `workspace`/`surface` values. |
 | `assignments.tsv` | Append-only table with header `version id stage scope artifact role worker address parent_thread candidate model effort selection_ref replaces handoff_ref state_ref`. `assign` requires `id` through `selection_ref`; a replacement uses a new id plus `replaces` and `handoff_ref`. Earlier authors/addresses remain; `state_ref` is filled automatically. |
 | `events.jsonl` / `latest.json` | Explicit state history and latest event per worker. `event` requires `actor:"parent"`, `event`, `worker`, `execution`, `work`, `ref`. Execution is `running/ended/unknown`; work is `working/consulting/consultation-wait/slot-wait/stop-requested/stopped/parent-wait/user-wait/done/replaced/unrecoverable/unconfirmed`. `consult` adds `peer`; `stop-request/stop-confirm/resume-permitted` add `targets`. Record decision, approval and recheck references alongside the evidence. |
 | `runs/<n>/` | Per-invocation prompt, runner/wrapper/Codex process information, wrapper result, Codex events/errors and final report. `run.json` retains the thread and delivery outcome. The parent saves `report.json` with `report`: `summary`, `pending` (array), `reason`, `read_notes` (array), `written_notes` (array). Empty arrays mean none. The command adds `notification_attempted` and `notification`, then makes one delivery attempt per run after saving. |
@@ -740,14 +739,14 @@ cmux Dock の「Project」／「Task」枠の詳細＝Vault の `Decisions/2026-
 
 `team/connect/codex/project-leader.py` が、既存の `codex-exec.sh --project-leader` を通じて案件ごとに一つの親を管理します。親には新規・再開とも10文書の必読参照を供給し、職種本文は Preferences に残します。既存ワーカーの `--role`・3文書・ワーカー扱いは維持します。親の SessionStart は親向け参照を使い、窓口の起動時処理は走らせません。
 
-目的・ゴールの決定→案件の `docs/work/output` と初期Projectsノート（Tasksは見出しだけ）→案件のcmux画面→既存 `cmux-task-declare.sh set` による宣言、の後に親を登録します。具体的なコマンドと版1の列・キーは上の英語節「Detached project leaders」の例・表を参照してください。`--state-dir` は案件outputの非公開ディレクトリで受け、プログラムの保管庫を含む **すべてのgit保管庫の外** に置きます。実案件名・会話・報告はこの公開repoへ置きません。
+目的・ゴールの決定→案件の `docs/work/output` と初期Projectsノート（Tasksは見出しだけ）、の後に親を登録します。cmuxの画面と案件宣言は要りません。具体的なコマンドと版1の列・キーは上の英語節「Detached project leaders」の例・表を参照してください。`--state-dir` は案件outputの非公開ディレクトリで受け、プログラムの保管庫を含む **すべてのgit保管庫の外** に置きます。実案件名・会話・報告はこの公開repoへ置きません。
 
-- `init` は案件フォルダ・ノート・宣言・表示先を確認し、目的と発言参照、候補名・モデル・思考量・選択根拠、表示先を保存します。親の既定方針どおり `--sandbox danger-full-access` を明示し、作業場所外の状態記録とProjectsノートへ保存できるようにします。担当範囲は依頼文で指定し、cwdは対象worktreeに絞ります。`start` は `nohup` と別セッションで切り離して返り、初回依頼には一覧案の報告までという境界を付けます。
+- `init` は案件フォルダ・ノートを確認し、目的と発言参照、候補名・モデル・思考量・選択根拠を保存します。親の既定方針どおり `--sandbox danger-full-access` を明示し、作業場所外の状態記録とProjectsノートへ保存できるようにします。担当範囲は依頼文で指定し、cwdは対象worktreeに絞ります。`start` は `nohup` と別セッションで切り離して返り、初回依頼には一覧案の報告までという境界を付けます。
 - `resume` は同じ会話・作業場所・モデル・思考量・sandboxを維持します。本人の承認と理由は依頼ファイルで同じ親へ渡します。実行中の親には追加投入せず、追加依頼を案件workへ保存して次の報告区切りで渡します。起動・再開・復旧のたび、マックリーダーが既存の使用率を照会して停止点と照合し、確認記録を `--usage-ref` で渡します。CLIはその記録の存在を確認し、枠の数値判定やモデルの選び直しは行いません。
 - ターン冒頭に `overview` で全案件の判断待ち・終了・状態未確認を拾い、必要な案件の `status`・`collect` で詳しく確認します。`collect` は親のプロセス不在・`EXIT:0`・空でない最終報告・保存済みの要約を確認して回収します。通知だけでは回収せず、親の終了から子の停止を推測しません。
 - 親は報告終了前に在席・離席を問わず `report` を実行します。要約を保存してから既存の口 `notify.send` へ📣を渡す処理を、このコマンドにまとめています。同じ報告で口を別途呼ばず、同じ実行での再保存も最初の通知試行を引き継ぎます。終了側は結果の記録だけを行います。通知失敗は `unknown` のまま残り、次のターンに判断待ちと報告を回収できます。口の成功は本人の閲覧確認ではなく、マックリーダーのターンも起動しません。
 - 非0終了、またはプロセス不在で終了値が欠けた場合は状態未確認です。旧実行が止まり、枠を再確認した後だけ `recover` で同じ親を **一度だけ** 再開できます。新規制作を始めず、全担当の実行有無・停止位置・差分・書きかけを確認して記録を直す依頼を付けます。親の `recovery-complete` 明示記録と正常終了・報告が揃うまで通常再開はできません。復旧失敗は未確認を保って返し、再試行や常駐再起動は行いません。
-- 左の既存端末で `view --watch` を起動すると、登録前は準備中、起動後は最近の実行イベント・終了結果・最新報告を表示します。入力欄は作りません。画面を閉じても親は継続します。表示の復旧は画面作成・宣言後の `display` による対応先の変更だけで、親を複製しません。成果表示は既存の右列を使います。表示間隔は `--interval` または `AIENV_LEADER_VIEW_INTERVAL`（既定5秒）、行数は `--lines` で変えられます。
+- 任意の端末で `view --watch` を起動すると、登録前は準備中、起動後は最近の実行イベント・終了結果・最新報告を表示します。入力欄は作りません。画面を閉じても親は継続します。親は画面を持たず、cmuxを呼びません。表示間隔は `--interval` または `AIENV_LEADER_VIEW_INTERVAL`（既定5秒）、行数は `--lines` で変えられます。
 
 担当表は `assignments.tsv`、版付きの状態履歴は `events.jsonl`、最終形は `latest.json` です。親が `assign/event --file <JSON>` で書き、子は読みます。実際の工程・範囲・成果・職種・担当と宛先・選択根拠を対応づけ、交代は新しい行に `replaces` と引き継ぎ参照を付け、過去の担当を消しません。状態は実行と仕事を分け、相談の相手・停止対象・確認・判断待ち・再開許可を参照と時刻付きで残します。異常時の古い子の状態は現在の確定状態として表示しません。
 

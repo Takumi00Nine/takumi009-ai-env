@@ -29,8 +29,8 @@ with tempfile.TemporaryDirectory(prefix='project-leader-test-') as temporary:
     notes = 'absolute-rules core-conduct core-workflow coding-delegation worker-role-prompts vault-operation codex-exec-worker session-handoff project-tasks-format'.split()
     for name in notes:
         (prefs / (name + '.md')).write_text('fixture ' + name)
+    # Only the notification mouth may call cmux; any screen operation fails.
     (binary / 'cmux').write_text('''#!/bin/sh
-if [ "$1" = read-screen ]; then exit 0; fi
 if [ "$1" = notify ]; then printf '%s\\n' "$3" >> "$HOME/notices"; exit 0; fi
 exit 9
 ''')
@@ -134,10 +134,9 @@ sys.exit(3 if (root / 'error').exists() else 0)
     usage.write_text('fixture usage checked; above stop point')
     prompt.write_text('fixture request')
     init_args = ['--project','example','--project-dir',project,'--cwd',worktree,'--note',note,
-                 '--goal','fixture goal','--source','fixture input reference','--workspace','fixture-workspace',
-                 '--surface','fixture-surface','--candidate','fixture-candidate','--model','fixture-model',
+                 '--goal','fixture goal','--source','fixture input reference','--candidate','fixture-candidate','--model','fixture-model',
                  '--effort','high','--selection-ref',usage,'--sandbox','danger-full-access']
-    # Registration cannot bypass the existing note/declaration prerequisites.
+    # Registration cannot bypass the existing note prerequisite.
     note.unlink()
     invoke('init', *init_args, ok=False)
     assert not state.exists()
@@ -194,9 +193,8 @@ sys.exit(3 if (root / 'error').exists() else 0)
     assert len((home / 'notices').read_text().splitlines()) == 1
     check('parent report notifies once before exit, including repeated report saves')
 
-    # A changed display only changes the mapping, never starts another Codex process.
+    # Viewing the records never starts another Codex process.
     before = (root / 'calls.jsonl').read_text()
-    invoke('display','--workspace','fixture-workspace','--surface','replacement-surface')
     output = subprocess.run([sys.executable,str(cli),'view','--state-dir',str(state)],env=env,capture_output=True,text=True)
     assert 'fixture final report' in output.stdout and output.returncode == 0
     assert (root / 'calls.jsonl').read_text() == before
@@ -206,7 +204,7 @@ sys.exit(3 if (root / 'error').exists() else 0)
     assert call['argv'][-4:] == ['resume','--','fixture-thread','-']
     assert call['argv'][call['argv'].index('-m')+1] == 'fixture-model'
     assert 'model_reasoning_effort=high' in call['argv']
-    check('display restoration is read-only; resume keeps the saved thread and model')
+    check('viewing is read-only; resume keeps the saved thread and model')
 
     # Nonzero exit, then one failed recovery: no normal resume or second recovery.
     (root / 'error').touch()
@@ -236,7 +234,7 @@ sys.exit(3 if (root / 'error').exists() else 0)
 
     # Notification failure leaves the saved report collectable on the next turn.
     (root / 'recover-ok').unlink()
-    (binary / 'cmux').write_text('#!/bin/sh\n[ "$1" = read-screen ] && exit 0\nexit 1\n')
+    (binary / 'cmux').write_text('#!/bin/sh\nexit 1\n')
     no_dest = root / 'no-dest.tsv'
     no_dest.write_text('\n'.join(line for line in (repo / 'core/data/ledger.tsv').read_text().splitlines()
                                  if not (line.startswith('part\t') and '\tnotify\tconnect\t' in line)) + '\n')

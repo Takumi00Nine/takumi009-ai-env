@@ -71,20 +71,6 @@ def lookup(key):
     return result.stdout.strip()
 
 
-def cmux(*args):
-    return subprocess.run([os.environ.get("CMUX_TASK_CMUX_BIN", "cmux"), *args],
-                          capture_output=True, text=True, check=True)
-
-
-def check_display(project, workspace, surface):
-    # Reuse the declaration CLI's format and note-before-declaration boundary.
-    pairs = subprocess.run([lookup("dock.task-declare"), "list"],
-                           capture_output=True, text=True, check=True).stdout.splitlines()
-    if f"{workspace}\t{project}" not in pairs:
-        raise ValueError("declare the project in its workspace before registering the leader")
-    cmux("read-screen", "--workspace", workspace, "--surface", surface, "--lines", "1")
-
-
 def assignments(state):
     with (state / "assignments.tsv").open(encoding="utf-8", newline="") as stream:
         return list(csv.DictReader(stream, delimiter="\t"))
@@ -605,7 +591,6 @@ def observe(state, project, *, latest=None, rows=None):
     rows = assignments(state) if rows is None else rows
     replaced = {row["replaces"] for row in rows if row["replaces"]}
     result = {"version": VERSION, "project": project["project"], "status": "not-started",
-              "workspace": project["workspace"], "surface": project["surface"],
               "assignments": rows, "current_assignment_ids": [row["id"] for row in rows if row["id"] not in replaced],
               "last_recorded": latest["workers"],
               "worker_records_status": "last-recorded", "thread_id": project.get("thread_id", "")}
@@ -671,7 +656,6 @@ def launch(state, project, args):
     prompt = Path(args.prompt_file).read_text(encoding="utf-8")
     if not prompt.strip():
         raise ValueError("empty prompt")
-    check_display(project["project"], project["workspace"], project["surface"])
     run_id = str(project.get("sequence", 0) + 1)
     run_dir = state / "runs" / run_id
     run_dir.mkdir(parents=True)
@@ -724,7 +708,9 @@ def run_parent(state, project, run_id):
     if run["thread_id"]:
         command.extend(["--resume", run["thread_id"]])
     with (directory / "wrapper.log").open("w", encoding="utf-8") as log:
-        environment = dict(os.environ, CMUX_WORKSPACE_ID=project["workspace"], CMUX_SURFACE_ID=project["surface"])
+        # The parent has no screen: never let cmux attribute this run to the caller's terminal.
+        environment = {key: value for key, value in os.environ.items()
+                       if key not in ("CMUX_WORKSPACE_ID", "CMUX_SURFACE_ID")}
         wrapper = subprocess.Popen(command, stdout=log, stderr=log, env=environment)
         run["wrapper_pid"] = wrapper.pid
         run["wrapper_started"] = process_start(wrapper.pid)
@@ -989,11 +975,10 @@ def init(state, args):
         raise ValueError("prepare the matching Projects note first")
     if not Path(args.cwd).is_dir():
         raise ValueError("cwd is not a directory")
-    check_display(args.project, args.workspace, args.surface)
     state.mkdir(parents=True, exist_ok=True)
     project = {"version": VERSION, "project": args.project, "project_dir": str(project_dir),
                "cwd": str(Path(args.cwd).resolve()), "note": str(note), "goal": args.goal,
-               "source": args.source, "workspace": args.workspace, "surface": args.surface,
+               "source": args.source,
                "candidate": args.candidate, "model": args.model, "effort": args.effort,
                "selection_ref": args.selection_ref, "sandbox": args.sandbox,
                "created_at": now(), "recovery_attempted": False, "recovery_complete": False}
@@ -1579,11 +1564,11 @@ def main():
     overview_command.add_argument("--all", action="store_true", help="show unconnected and legacy projects individually in text")
     overview_command.add_argument("--details", action="store_true", help="show recorded worker and coordination details in text")
     overview_command.add_argument("--interval", type=positive_interval)
-    for name in ("init", "start", "resume", "recover", "recover-confirm", "status", "collect", "assign", "event", "report", "worker-prepare", "display", "view", "_run"):
+    for name in ("init", "start", "resume", "recover", "recover-confirm", "status", "collect", "assign", "event", "report", "worker-prepare", "view", "_run"):
         command = commands.add_parser(name)
         command.add_argument("--state-dir", type=Path, required=True)
         if name == "init":
-            for key in ("project", "project-dir", "cwd", "note", "goal", "source", "workspace", "surface",
+            for key in ("project", "project-dir", "cwd", "note", "goal", "source",
                         "candidate", "model", "effort", "selection-ref"):
                 command.add_argument("--" + key, required=True)
             command.add_argument("--sandbox", choices=("read-only", "workspace-write", "danger-full-access"),
@@ -1595,9 +1580,6 @@ def main():
             command.add_argument("--reason", default="operation-failed")
         if name in ("assign", "event", "report", "worker-prepare"):
             command.add_argument("--file", required=True)
-        if name == "display":
-            command.add_argument("--workspace", required=True)
-            command.add_argument("--surface", required=True)
         if name == "view":
             command.add_argument("--watch", action="store_true")
             command.add_argument("--interval", type=float, default=VIEW_INTERVAL)
@@ -1639,11 +1621,6 @@ def main():
             return
         elif args.command in ("assign", "event", "report"):
             result = record(state, project, args)
-        elif args.command == "display":
-            check_display(project["project"], args.workspace, args.surface)
-            project.update(workspace=args.workspace, surface=args.surface)
-            save(state / "project.json", project)
-            result = project
         else:
             result = observe(state, project)
             if args.command == "collect":
