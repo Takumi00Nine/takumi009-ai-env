@@ -64,6 +64,18 @@ echo "=== 1. R1 公開ガード: gh repo create --public は deny・--private �
 assert_denied "gh repo create foo --public は deny・正本参照" "gh repo create foo --public" "~/Data/obsidian/Preferences/absolute-rules.md"
 assert_allowed "gh repo create foo --private は allow" "gh repo create foo --private"
 
+echo "=== 2. R2 ワーカー起動: run_in_background 以外は deny・背景と読むだけ・文中は allow ==="
+run_hook_bg() {
+  jq -n --arg cmd "$1" '{tool_input:{command:$cmd,run_in_background:true}}' | bash "$HOOK"
+}
+assert_denied "& で背景にした codex-exec.sh は deny" "team/connect/codex/codex-exec.sh --role implementer --out o > log 2>&1 &" "WRAPPER_NOT_BACKGROUND"
+assert_denied "nohup の claude-exec.sh は deny" "nohup team/connect/claude-code/claude-exec.sh --role verifier --out o &" "WRAPPER_NOT_BACKGROUND"
+assert_denied "cd のあとの前面起動は deny" "cd /x && ~/w/codex-exec.sh --role test-writer --out o" "WRAPPER_NOT_BACKGROUND"
+out="$(run_hook_bg "team/connect/codex/codex-exec.sh --role implementer --out o > log 2>&1")"
+if [ -z "$out" ]; then pass "run_in_background の codex-exec.sh は allow"; else fail_case "run_in_background が deny された out=[$out]"; fi
+assert_allowed "ラッパーを読むだけ（sed）は allow" "sed -n 1,40p team/connect/codex/codex-exec.sh"
+assert_allowed "引用符の中の文字列は allow" "echo \"x codex-exec.sh --role y\" > note.md"
+
 echo "=== 4. 不正入力: 空 stdin・tool_input 欠落 → 無出力 exit 0（fail-silent） ==="
 out="$(printf '' | bash "$HOOK")"; rc=$?
 if [ -z "$out" ] && [ "$rc" -eq 0 ]; then
