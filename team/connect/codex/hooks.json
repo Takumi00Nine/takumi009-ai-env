@@ -73,6 +73,15 @@
             "type" : "command"
           }
         ]
+      },
+      {
+        "hooks" : [
+          {
+            "command" : "if [ \"${AIENV_CODEX_WORKER:-}\" = 1 ]; then if [ -z \"${AIENV_REPO_HOME_REL:-}\" ]; then for paths in \"$HOME\"/Workspace/Tools/*/core/executor/vault-paths.sh; do if [ -r \"$paths\" ]; then . \"$paths\"; break; fi; done; fi; if output=$(bash \"$HOME/${AIENV_REPO_HOME_REL}/team/connect/codex/session-start-read.sh\"); then printf '%s\\n' \"$output\"; else printf '%s\\n' '{\"hookSpecificOutput\": {\"hookEventName\": \"SessionStart\", \"additionalContext\": \"⚠️ 必読ノートの全文を渡せなかった（フック本体またはPythonの起動失敗）。職種の定義か依頼文の先頭が示すノートを、着手前に全文読む\"}}'; fi; else echo '{}'; fi",
+            "additionalContextLimit" : 0,
+            "type" : "command"
+          }
+        ]
       }
     ],
     "Stop" : [
@@ -92,6 +101,15 @@
           {
             "command" : "cmux_cli=\"${CMUX_BUNDLED_CLI_PATH:-}\"; if [ -z \"$cmux_cli\" ] || [ ! -x \"$cmux_cli\" ]; then cmux_cli=\"$(command -v cmux 2>\/dev\/null || true)\"; fi; if [ -n \"$CMUX_SURFACE_ID\" ] && [ \"$CMUX_CODEX_HOOKS_DISABLED\" != \"1\" ] && [ -n \"$cmux_cli\" ]; then { if [ -n \"${CMUX_SOCKET_PATH:-}\" ]; then \"$cmux_cli\" --socket \"$CMUX_SOCKET_PATH\" hooks feed --source codex --event SubagentStart; else \"$cmux_cli\" hooks feed --source codex --event SubagentStart; fi; } || { cat >\/dev\/null 2>\/dev\/null || true; echo '{}'; }; else { cat >\/dev\/null 2>\/dev\/null || true; echo '{}'; }; fi",
             "timeout" : 5,
+            "type" : "command"
+          }
+        ]
+      },
+      {
+        "hooks" : [
+          {
+            "command" : "if [ -z \"${AIENV_REPO_HOME_REL:-}\" ]; then for paths in \"$HOME\"/Workspace/Tools/*/core/executor/vault-paths.sh; do if [ -r \"$paths\" ]; then . \"$paths\"; break; fi; done; fi; if output=$(bash \"$HOME/${AIENV_REPO_HOME_REL}/team/connect/codex/session-start-read.sh\"); then printf '%s\\n' \"$output\"; else printf '%s\\n' '{\"hookSpecificOutput\": {\"hookEventName\": \"SubagentStart\", \"additionalContext\": \"⚠️ 必読ノートの全文を渡せなかった（フック本体またはPythonの起動失敗）。職種の定義か依頼文の先頭が示すノートを、着手前に全文読む\"}}'; fi",
+            "additionalContextLimit" : 0,
             "type" : "command"
           }
         ]

@@ -14,8 +14,8 @@ Bash側（team/connect/claude-code/claude-exec.sh）へ複製しない。
       一致するキー名を、FR-8の固定1キー（CLAUDE_CODE_WRAPPER_BIN）を除いて
       NUL区切りで標準出力する（値は出さない＝FR-15）。
 
-  child-settings --src <path> --role <職種> --child-cwd <絶対パス> --agents-dir <dir>
-      (1)親から抽出する層 + カナリア（SessionEnd）を組んだ `--settings` インラインJSONを
+  child-settings --src <path> --role <職種> --child-cwd <絶対パス> --agents-dir <dir> --must-read <path>
+      (1)親から抽出する層 + 必読の全文を渡す層（SessionStart）+ カナリア（SessionEnd）を組んだ `--settings` インラインJSONを
       標準出力する。抽出元が読めない／解析できない／(1)が0commandなら
       非0で終わる（呼び出し側はexit 8にする＝F3）。
 
@@ -39,6 +39,7 @@ import fcntl
 import json
 import os
 import re
+import shlex
 import sys
 from datetime import datetime, timezone
 
@@ -60,6 +61,9 @@ def cmd_env_keys(_args: argparse.Namespace) -> int:
 
 
 # --- child-settings -----------------------------------------------------
+
+# 必読の全文を分けて渡す枠の数（1 つ 1 万字の上限のため）。足りなければ渡した文の見出しに警告が出る。
+_MUST_READ_SLOTS = 3
 
 # リーダー専用の編集ゲートを子へ継承しない。
 _LEADER_ONLY_MARKERS = ("delegation-gate-v2.sh",)
@@ -117,6 +121,22 @@ def cmd_child_settings(args: argparse.Namespace) -> int:
     result = {
         "hooks": {
             "PreToolUse": combined,
+            # 再開（resume）では渡さない＝本文が会話に残っている。要約の後は渡し直す。
+            "SessionStart": [
+                {
+                    "matcher": "startup|clear|compact",
+                    "hooks": [
+                        {
+                            "type": "command",
+                            "command": shlex.join(
+                                ["python3", args.must_read, "part", str(k),
+                                 str(_MUST_READ_SLOTS), "--role", args.role]
+                            ),
+                        }
+                        for k in range(1, _MUST_READ_SLOTS + 1)
+                    ],
+                }
+            ],
             "SessionEnd": [
                 {
                     "hooks": [
@@ -286,6 +306,7 @@ def main(argv: list[str]) -> int:
     p_child_settings.add_argument("--role", required=True)
     p_child_settings.add_argument("--child-cwd", required=True)
     p_child_settings.add_argument("--agents-dir", required=True)
+    p_child_settings.add_argument("--must-read", required=True)
 
     p_classify = sub.add_parser("classify")
     p_classify.add_argument("--raw", required=True)

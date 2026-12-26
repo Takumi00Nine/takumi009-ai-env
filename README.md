@@ -227,11 +227,13 @@ The "Task" pane shows the Tasks section of the project declared for the **focuse
 
 At the start of a conversation and after compaction, the leader receives the full text of the five common must-read notes plus the note of the current mode (`Preferences/mode-solo.md`, `mode-lean.md` or `mode-team.md`). One hook output is cut at 10,000 characters, so `settings.json` registers `bootstrap-vault.sh --part K 8` eight times and each call returns one part. Unused slots print nothing; a missing note or a shortage of slots is reported in the text. Resuming a conversation hands over nothing, because the text is still there.
 
+Project leaders and workers get the full text for their own role in the same way: the project leader its ten notes, a worker `absolute-rules`, `core-worker` and its own `worker-role-<role>`. The lists live only in `ai-brain/executor/must_read.py`. Claude workers get the hook through the per-run settings built by `claude-exec.sh`; Codex uses `session-start-read.sh` (`SessionStart`, and `SubagentStart` for workers created inside a conversation). Launch prompts and role definitions keep one line telling the AI to check that the text is complete and to read whatever is missing. New or changed Codex hook entries do not run until you approve them in Codex. According to the Codex documentation, only root sessions run the hook again after compaction, so workers created inside a conversation re-read the notes themselves.
+
 To change the mode of the current conversation, run `python3 team/executor/session_mode.py switch <solo|lean|team>`. It records the mode for that conversation only (`~/.claude/logs/session-mode/`) and prints the rules of the new mode. A new conversation starts with `team_mode` from the local profile.
 
 ### Detached project leaders (stage 1, main machine)
 
-`team/connect/codex/project-leader.py` manages one project and one saved parent conversation through the existing `codex-exec.sh --project-leader`. Every start/resume supplies references to the ten parent must-read notes; role bodies stay in Preferences. Worker calls retain `--role`, their three notes and `AIENV_CODEX_WORKER=1`. Parent SessionStart uses the parent reference without running the Mac leader's bootstrap.
+`team/connect/codex/project-leader.py` manages one project and one saved parent conversation through the existing `codex-exec.sh --project-leader`. The SessionStart hook hands over the full text of the ten parent must-read notes, and every start/resume lists them so that missing ones are read; role bodies stay in Preferences. Worker calls retain `--role`, their three notes and `AIENV_CODEX_WORKER=1`. Parent SessionStart does not run the Mac leader's bootstrap.
 
 First agree on the goal, prepare the project's `docs/work/output` and initial Projects note (Tasks heading only). No cmux screen or declaration is needed. Register the parent only after that preparation. All paths below come from the caller. `$STATE` must be a **private directory in project output, outside every git repository**, including the program's repository. Do not put real project names, conversations or reports in this repository.
 
@@ -747,11 +749,13 @@ cmux Dock の「Project」／「Task」枠の詳細＝Vault の `Decisions/2026-
 
 会話の始まりと要約の後に、共通の必読5ノートと今のモードのノート（`Preferences/mode-solo.md`・`mode-lean.md`・`mode-team.md` のどれか1つ）の全文がリーダーへ渡ります。フックの出力は1つ1万字で切れるため、`settings.json` に `bootstrap-vault.sh --part K 8` を8回登録し、1回ごとに1つ分を返します。余った枠は何も出さず、ノートの不足や枠の不足は本文で知らせます。会話の再開では本文が残っているので渡しません。
 
+プロジェクトリーダーとワーカーにも、同じように自分の役の分の全文が渡ります。プロジェクトリーダーは10ノート、ワーカーは `absolute-rules`・`core-worker`・自分の `worker-role-<職種>` です。一覧は `ai-brain/executor/must_read.py` の1か所だけに置きます。Claude のワーカーには `claude-exec.sh` が作るその回だけの設定でフックを入れ、Codex は `session-start-read.sh` を使います（`SessionStart`。会話の中で作るワーカーは `SubagentStart`）。起動の依頼文と職種定義には「全文がそろっているかを確かめ、欠けていれば読む」の1行を残します。Codex のフックの登録を足す・変えると、Codex で本人が承認するまでその登録は動きません。Codex の公式の説明では、要約の後にフックがもう一度動くのはおおもとの会話だけなので、会話の中で作ったワーカーは自分で読み直します。
+
 今の会話のモードを変えるときは `python3 team/executor/session_mode.py switch <solo|lean|team>` を実行します。その会話の分だけを記録し（`~/.claude/logs/session-mode/`）、切り替え先の決まりを表示します。新しい会話は、配役表の `team_mode` で始まります。
 
 ### 切り離したプロジェクトリーダー（段階1・メイン機）
 
-`team/connect/codex/project-leader.py` が、既存の `codex-exec.sh --project-leader` を通じて案件ごとに一つの親を管理します。親には新規・再開とも10文書の必読参照を供給し、職種本文は Preferences に残します。既存ワーカーの `--role`・3文書・ワーカー扱いは維持します。親の SessionStart は親向け参照を使い、窓口の起動時処理は走らせません。
+`team/connect/codex/project-leader.py` が、既存の `codex-exec.sh --project-leader` を通じて案件ごとに一つの親を管理します。親には開始時のフックが必読10文書の全文を渡し、新規・再開とも欠けていれば読むための一覧を付け、職種本文は Preferences に残します。既存ワーカーの `--role`・3文書・ワーカー扱いは維持します。親の SessionStart は親向け参照を使い、窓口の起動時処理は走らせません。
 
 目的・ゴールの決定→案件の `docs/work/output` と初期Projectsノート（Tasksは見出しだけ）、の後に親を登録します。cmuxの画面と案件宣言は要りません。具体的なコマンドと版1の列・キーは上の英語節「Detached project leaders」の例・表を参照してください。`--state-dir` は案件outputの非公開ディレクトリで受け、プログラムの保管庫を含む **すべてのgit保管庫の外** に置きます。実案件名・会話・報告はこの公開repoへ置きません。
 
@@ -813,7 +817,7 @@ python3 "$LEADER" overview --projects-dir "$PROJECTS_DIR" --declarations "$DECLA
 
 readyの結果は担当表用の `assignment`、今回照会した `usage`、設定の参照 `selection_sources`、内蔵操作用の `operation/target/agent_type/model/reasoning_effort/fork_turns/phase/message` を返します。初回・交代は `spawn`・会話非継承、再開は同じtargetへの `followup` です。親は内蔵の `spawn_agent` へ職種・選択値・非継承を明示し、実際に返ったworker/addressを `assign` で追記します。呼び戻しは `followup_task` で、行を増やしません。単なる `send_message` で終了済みの相手が再開したとは扱いません。これらはセッション内の道具であり、子用のシェルラッパーは増やしません。
 
-最初の `read-confirmation` は必読3本の全文読了・職種・やらないことの受け取り確認だけを求め、制作を始めさせません。親が原文を保存して `worker-ready` を記録した後、resumeの準備を経て同じ宛先へ `task` を渡します。確認不足は実行終了を記録して同じ子へ不足を返します。履歴に読了確認がない再開、または `confirm_reading:true` は確認だけを繰り返します。停止中・親の再開許可待ちも引き継ぎます。実読了は親が照合し、文書名だけで証明済みにはしません。子の稼働中は内蔵通知を待ち、親だけ終了する前に対象の実行終了を確認します。
+最初の `read-confirmation` は必読3本の全文がそろったこと・職種・やらないことの受け取り確認だけを求め、制作を始めさせません。親が原文を保存して `worker-ready` を記録した後、resumeの準備を経て同じ宛先へ `task` を渡します。確認不足は実行終了を記録して同じ子へ不足を返します。履歴に読了確認がない再開、または `confirm_reading:true` は確認だけを繰り返します。停止中・親の再開許可待ちも引き継ぎます。実読了は親が照合し、文書名だけで証明済みにはしません。子の稼働中は内蔵通知を待ち、親だけ終了する前に対象の実行終了を確認します。
 
 準備の終了値はready＝0、保留＝3（`reason/usage`、未取得ならusageはnull）、入力・参照・記録の不正＝1（stderrに `project-leader: CODE: 理由`）、引数の誤り＝2です。保留理由は `already-running/execution-unconfirmed/resume-unavailable/quota-exhausted/usage-unavailable/stop-point`。利用枠は枠切れ→照会不能→5h停止点以下の順に判定します。正常かつ新鮮な使用率JSONで省略された窓は適用外として、候補JSONの各候補と準備結果の `usage` に `not_applicable_windows`（`five_hour` / `seven_day`）を記録し、枠切れ・停止点の判定から除きます。適用外の残量はnullのままで、仮の100%は入れません。5hが適用外でも週次に残量があれば準備でき、週次0なら `quota-exhausted` です。未取得・取得失敗・古いデータは適用外とせず、従来どおり `usage-unavailable` にします。候補のTSV表示はどちらも従来の `-` を維持します。停止点到達だけで交代せず、契約全体の枠切れなら新個体も待ちます。
 

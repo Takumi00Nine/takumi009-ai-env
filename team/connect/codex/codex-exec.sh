@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Codex 呼び出しの唯一の口（`codex exec` をラップする）。
-# 新規起動・--resume とも、職種に応じた外部脳の必読指示を先頭に付ける。
+# 必読ノートの全文は開始時のフック（session-start-read.sh）が渡す。本スクリプトは新規起動・--resume とも、
+# 「そろっているかを確かめ、欠けていれば全文読む」の指示を先頭に付ける。
 #
 # 背景: Claude CodeからCodexを呼ぶ経路をMCPサーバー経由からこのexecラッパー
 # （CLI・背景実行）へ一本化した（2026-09-06 本人決定）。理由＝公式でCodexの
@@ -135,13 +136,14 @@ done
 
 if [ "$PROJECT_LEADER" = 1 ]; then
   [ -z "$ROLE" ] || fail_usage "--project-leader と --role は併用できません"
-  LEADER_NOTES=(absolute-rules core-conduct core-workflow coding-delegation worker-role-prompts vault-operation codex-exec-worker session-handoff project-tasks-format mode-team)
-  LEADER_PREFIX="着手前に次の文書を全文読み、従う。報告に読了文書名を載せる。"
-  for note in "${LEADER_NOTES[@]}"; do
-    path="$PREFERENCES_DIR/$note.md"
+  MUST_READ="$("$SCRIPT_DIR/../../../core/assembly/ledger-tool.sh" lookup ai-brain.must-read)" \
+    && LEADER_NOTES="$(AIENV_PREFERENCES_DIR="$PREFERENCES_DIR" python3 "$MUST_READ" role-notes --role project_leader)" \
+    && [ -n "$LEADER_NOTES" ] || fail_usage "親の必読ノートの一覧を取れません"
+  LEADER_PREFIX="着手前に次の文書の本文が全部入っていることを確かめ、欠けていれば全文読み、従う。報告にそろっていた文書名を載せる。"
+  while IFS= read -r path; do
     [ -r "$path" ] && [ -s "$path" ] || fail_usage "親の必読ノートが読めないか空です: $path"
     LEADER_PREFIX="$LEADER_PREFIX"$'\n'"$path"
-  done
+  done <<< "$LEADER_NOTES"
 else
   [ -z "$PID_FILE" ] || fail_usage "--pid-file は親向けです"
   [ -n "$ROLE" ] || fail_usage "--role は必須です"
@@ -227,7 +229,7 @@ fi
 if [ "$PROJECT_LEADER" = 1 ]; then
   PROMPT="$LEADER_PREFIX"$'\n\n'"$PROMPT"
 else
-  PROMPT="着手前に $PREFERENCES_DIR/absolute-rules.md・$PREFERENCES_DIR/core-worker.md・$ROLE_NOTE を全文読み、従う。"$'\n\n'"$PROMPT"
+  PROMPT="着手前に $PREFERENCES_DIR/absolute-rules.md・$PREFERENCES_DIR/core-worker.md・$ROLE_NOTE の本文が全部入っていることを確かめ、欠けていれば全文読み、従う。"$'\n\n'"$PROMPT"
 fi
 
 command -v codex >/dev/null 2>&1 || fail_usage "codex コマンドが見つかりません（PATHを確認してください）"
@@ -302,7 +304,7 @@ if [ "$PROJECT_LEADER" = 1 ]; then
   wait "$CODEX_PID"
   CODEX_EXIT=$?
 else
-  printf '%s' "$PROMPT" | AIENV_CODEX_WORKER=1 codex ${GLOBAL_OPTS[@]+"${GLOBAL_OPTS[@]}"} exec "${EXEC_OPTS[@]}" ${RESUME_ARGS[@]+"${RESUME_ARGS[@]}"} - \
+  printf '%s' "$PROMPT" | AIENV_CODEX_WORKER=1 AIENV_CODEX_WORKER_ROLE="$ROLE" codex ${GLOBAL_OPTS[@]+"${GLOBAL_OPTS[@]}"} exec "${EXEC_OPTS[@]}" ${RESUME_ARGS[@]+"${RESUME_ARGS[@]}"} - \
     > "$EVENTS_FILE" 2> "$STDERR_FILE"
   CODEX_EXIT=$?
 fi

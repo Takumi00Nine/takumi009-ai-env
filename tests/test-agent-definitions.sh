@@ -125,7 +125,7 @@ for path in files:
     text = raw.decode("utf-8", errors="replace")
     body = text.split("---", 2)[-1].strip()
     expected = ("着手前に ~/Data/obsidian/Preferences/absolute-rules.md → "
-                f"core-worker.md → worker-role-{stem}.md を全文 Read し、従う。")
+                f"core-worker.md → worker-role-{stem}.md の本文が全部入っていることを確かめ、欠けていれば全文 Read し、従う。")
     if body != expected:
         add("REFERENCE_BODY_INVALID")
 
@@ -159,7 +159,7 @@ write_probe_def() {
     echo "tools: Read"
     for extra in "$@"; do echo "$extra"; done
     echo "---"
-    echo "着手前に ~/Data/obsidian/Preferences/absolute-rules.md → core-worker.md → worker-role-$name.md を全文 Read し、従う。"
+    echo "着手前に ~/Data/obsidian/Preferences/absolute-rules.md → core-worker.md → worker-role-$name.md の本文が全部入っていることを確かめ、欠けていれば全文 Read し、従う。"
   } > "$out"
 }
 

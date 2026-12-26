@@ -85,7 +85,7 @@ class Fixture:
         (self.codex_agents / (role + '.toml')).write_text('name = "test-writer"\n'
             'description = "テスト作成の担当"\ndeveloper_instructions = """\n'
             '着手前に ~/Data/obsidian/Preferences/absolute-rules.md → core-worker.md → '
-            'worker-role-test-writer.md を全文読み、従う。\n"""\n')
+            'worker-role-test-writer.md の本文が全部入っていることを確かめ、欠けていれば全文読み、従う。\n"""\n')
         self.usage()
         self.request_ref = self.work / 'request.md'
         self.request_ref.write_text('背景・目的: fixture。担当: 試験。受入: 契約に従う。\n'

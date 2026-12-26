@@ -157,13 +157,77 @@ with tempfile.TemporaryDirectory(prefix='codex-boot-read-') as directory:
 
     check('ヘルスJSON必須キー欠落でも必読全文を保持', broken_health_keeps_required_notes)
 
+    leader_notes = ('absolute-rules', 'core-conduct', 'core-workflow', 'coding-delegation', 'worker-role-prompts',
+                    'vault-operation', 'codex-exec-worker', 'session-handoff', 'project-tasks-format', 'mode-team')
+    worker_notes = ('absolute-rules', 'core-worker', 'worker-role-verifier')
+    role_home = work / 'role'
+    role_prefs = role_home / 'Data/obsidian/Preferences'
+    role_prefs.mkdir(parents=True)
+    (role_home / 'repo').symlink_to(repo)
+    for name in {*leader_notes, *worker_notes, 'worker-role-implementer'}:
+        (role_prefs / (name + '.md')).write_text(f'FIRST-{name}\n中間 "引用" 🧪\n\nLAST-{name}\n')
+    # 実際の登録のコマンドを通す（登録とフック本体の両方を確かめる）。
+    registered = json.loads((repo / 'team/connect/codex/hooks.json').read_text())['hooks']
+
+    def registered_text(event, source, extra_env, **fields):
+        texts = []
+        for group in registered[event]:
+            for item in group['hooks']:
+                if 'session-start-read.sh' not in item['command']:
+                    continue
+                require(item.get('additionalContextLimit') == 0, '文字数の上限が外れていない')
+                result = subprocess.run(['bash', '-c', item['command']], text=True, capture_output=True, timeout=20,
+                    input=json.dumps(dict(hook_event_name=event, session_id='role-test', source=source, **fields)),
+                    env=dict(env, HOME=str(role_home), AIENV_REPO_HOME_REL='repo', **extra_env))
+                require(result.returncode == 0, 'hook exit=%d' % result.returncode)
+                output = json.loads(result.stdout).get('hookSpecificOutput')
+                if output:
+                    require(output['hookEventName'] == event, 'hookEventName が不一致')
+                    if output['additionalContext']:
+                        texts.append(output['additionalContext'])
+        return texts
+
+    def exactly(texts, names):
+        require(len(texts) == (1 if names else 0), f'渡した数が {len(texts)}')
+        if names:
+            for name in names:
+                require((role_prefs / (name + '.md')).read_text() in texts[0], name + ': 全文が無い')
+            require(texts[0].count('FIRST-') == len(names), '役に要らないノートが混ざっている')
+
+    leader = {'AIENV_CODEX_WORKER': '0', 'AIENV_CODEX_PROJECT_LEADER': '1'}
+    worker = {'AIENV_CODEX_WORKER': '1', 'AIENV_CODEX_WORKER_ROLE': 'verifier'}
+    for label, event, source, extra, fields, names in (
+        ('プロジェクトリーダーの開始', 'SessionStart', 'startup', leader, {}, leader_notes),
+        ('プロジェクトリーダーの要約後', 'SessionStart', 'compact', leader, {}, leader_notes),
+        ('プロジェクトリーダーの再開は渡さない', 'SessionStart', 'resume', leader, {}, ()),
+        ('ワーカーの開始', 'SessionStart', 'startup', worker, {}, worker_notes),
+        ('ワーカーの要約後', 'SessionStart', 'compact', worker, {}, worker_notes),
+        ('ワーカーの再開は渡さない', 'SessionStart', 'resume', worker, {}, ()),
+        ('会話の中で作る職種つきワーカー', 'SubagentStart', None, leader, {'agent_type': 'verifier'}, worker_notes),
+        ('会話の中で作る汎用ワーカーには渡さない', 'SubagentStart', None, leader, {'agent_type': 'default'}, ()),
+    ):
+        check('役ごとの必読: ' + label, lambda: exactly(registered_text(event, source, extra, **fields), names))
+
+    def role_shortage():
+        (role_prefs / 'core-worker.md').unlink()
+        text, = registered_text('SessionStart', 'startup', worker)
+        require('必読3ノートのうち 1 件が不足' in text and '全文注入済み' not in text, '不足を知らせていない')
+
+    check('役ごとの必読: 欠けたノートを不足と知らせる', role_shortage)
+
+    def broken_body_is_reported():
+        text, = registered_text('SessionStart', 'startup', dict(worker, PATH='/nonexistent:/bin'))
+        require('渡せなかった' in text, 'フックの失敗を知らせていない')
+
+    check('役ごとの必読: フック本体が動かないときも知らせる', broken_body_is_reported)
+
     def worker_environment():
         bindir = work / 'bin'
         bindir.mkdir()
         probe = bindir / 'codex'
         probe.write_text('''#!/usr/bin/env bash
 cat >/dev/null
-printf '%s' "${AIENV_CODEX_WORKER:-}" > "$BOOT_READ_ENV_LOG"
+printf '%s %s' "${AIENV_CODEX_WORKER:-}" "${AIENV_CODEX_WORKER_ROLE:-}" > "$BOOT_READ_ENV_LOG"
 printf '%s\\n' '{"type":"thread.started","thread_id":"boot-read-test"}'
 printf '%s\\n' '{"type":"turn.completed"}'
 ''')
@@ -183,7 +247,7 @@ printf '%s\\n' '{"type":"turn.completed"}'
             env=child_env, cwd=work, text=True, capture_output=True, timeout=10)
         require(result.returncode == 0, f'codex-exec.sh exit={result.returncode}')
         require(log.is_file(), '偽codexが呼ばれていない')
-        require(log.read_text() == '1', '子プロセスにAIENV_CODEX_WORKER=1が渡っていない')
+        require(log.read_text() == '1 implementer', '子プロセスにワーカーの印と職種が渡っていない')
 
     check('BR-15 codex-exec.sh: 子へworker環境変数を渡す', worker_environment)
 

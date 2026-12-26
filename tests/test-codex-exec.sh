@@ -26,7 +26,7 @@ FAIL=0
 PREFS_WORK="$(mktemp -d)"
 export AIENV_PREFERENCES_DIR="$PREFS_WORK"
 printf '%s\n' '試験用職種ノート' > "$PREFS_WORK/worker-role-implementer.md"
-PREFIX="着手前に $PREFS_WORK/absolute-rules.md・$PREFS_WORK/core-worker.md・$PREFS_WORK/worker-role-implementer.md を全文読み、従う。"
+PREFIX="着手前に $PREFS_WORK/absolute-rules.md・$PREFS_WORK/core-worker.md・$PREFS_WORK/worker-role-implementer.md の本文が全部入っていることを確かめ、欠けていれば全文読み、従う。"
 
 pass() { PASS=$((PASS + 1)); echo "  ok - $1"; }
 fail_case() { FAIL=$((FAIL + 1)); echo "  NG - $1"; }

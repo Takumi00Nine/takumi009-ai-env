@@ -71,6 +71,14 @@ def lookup(key):
     return result.stdout.strip()
 
 
+def must_read_notes(role):
+    """役の必読ノートのパスの一覧（一覧の正本は ai-brain.must-read）。"""
+    spec = importlib.util.spec_from_file_location("notes_reader", lookup("ai-brain.must-read"))
+    reader = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(reader)
+    return [Path(note) for note in reader.role_notes(role)]
+
+
 def assignments(state):
     with (state / "assignments.tsv").open(encoding="utf-8", newline="") as stream:
         return list(csv.DictReader(stream, delimiter="\t"))
@@ -475,7 +483,7 @@ def worker_prepare(state, args):
             if not role_definition.exists():
                 role_definition = Path.home() / CODEX_AGENTS_DIR / (role + ".toml")
             definition = tomllib.loads(role_definition.read_text())
-            notes = ("absolute-rules", "core-worker", "worker-role-" + role)
+            notes = [path.stem for path in must_read_notes(role)]
             if (set(definition) != {"name", "description", "developer_instructions"}
                     or definition["name"] != role
                     or not isinstance(definition["description"], str) or not definition["description"].strip()
@@ -498,16 +506,14 @@ def worker_prepare(state, args):
         phase = "task" if confirmed and not request.get("confirm_reading", False) else "read-confirmation"
         if phase == "task" and purpose == "consultation":
             phase = "consultation"
-        prefs = Path(os.environ.get("AIENV_PREFERENCES_DIR", "~/Data/obsidian/Preferences")).expanduser()
         code = "invalid-reference"
-        notes = [reference(str(prefs / (name + ".md"))) for name in
-                 ("absolute-rules", "core-worker", "worker-role-" + role)]
-        message = (f"職種: {role}\n必読（着手前に全文読み、従う）: " + " → ".join(map(str, notes)) +
+        notes = [reference(str(path)) for path in must_read_notes(role)]
+        message = (f"職種: {role}\n必読（着手前に本文が全部入っていることを確かめ、欠けていれば全文読み、従う）: " + " → ".join(map(str, notes)) +
                    f"\n担当表: {state / 'assignments.tsv'}\n依頼（背景・目的・向き・範囲・受入条件・成果と報告先・禁止事項）: {request_ref}\n")
         if mode == "replace":
             message += f"旧担当と引き継ぎ: {old['id']} / {request['handoff_ref']}\n"
         if phase == "read-confirmation":
-            message += "全文読了後、職種・読んだ必読文書名・やらないことの受け取り確認だけを返す。制作は始めない。\n"
+            message += "必読の全文がそろったことを確かめた後、職種・そろっていた必読文書名・やらないことの受け取り確認だけを返す。制作は始めない。\n"
         elif phase == "consultation":
             message += "依頼された確認・議論・報告だけを行う。制作・修正を始めない。\n"
         else:
@@ -790,7 +796,7 @@ def validate_worker_event(state, data):
             required(data, ("role", "read_notes", "prohibitions"))
             notes = {Path(note).stem for note in string_list(data, "read_notes")}
             if (data["role"] != row["role"] or not string_list(data, "prohibitions")
-                    or not {"absolute-rules", "core-worker", "worker-role-" + row["role"]} <= notes):
+                    or not {path.stem for path in must_read_notes(row["role"])} <= notes):
                 raise ValueError("role, all three read notes and prohibitions required")
         elif event == "worker-finished":
             required(data, ("report_ref", "artifact_refs", "prepare_ref"))

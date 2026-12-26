@@ -1,5 +1,8 @@
 #!/usr/bin/env bash
-# リーダーの SessionStart に、共通の必読5ファイルと今のモードのノートの全文を渡す。ワーカーは対象外。
+# 開始時（SessionStart・SubagentStart）に、役に応じた必読ノートの全文を渡す。
+#   マックリーダー＝共通の必読5ファイルと今のモードのノート／プロジェクトリーダー＝親の必読／ワーカー＝共通2つと自分の職種
+# プロジェクトリーダーとワーカーは、会話を再開しただけなら渡さない（本文が会話に残っている）。
+# ワーカーの職種＝codex-exec.sh が渡す AIENV_CODEX_WORKER_ROLE。会話の中で作るワーカーは入力の agent_type。
 # 本体・Python の起動失敗は hooks.json の登録コマンドが不足JSONに変換する。
 AIENV_HOOK_INPUT="$(cat 2>/dev/null)" AIENV_CODEX_CONNECT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)" python3 - <<'PY'
 import importlib.util
@@ -17,25 +20,56 @@ def lookup(key):
                           capture_output=True, text=True, check=True).stdout.splitlines()[0]
 
 
-context = ""
-if os.environ.get("AIENV_CODEX_WORKER") != "1" and os.environ.get("AIENV_CODEX_PROJECT_LEADER") == "1":
-    context = "親の必読は起動依頼の10文書参照に従い、全文を読む。正本は mode-team「親の仕事」。"
-elif os.environ.get("AIENV_CODEX_WORKER") != "1":
+def load_reader():
     sys.dont_write_bytecode = True
     spec = importlib.util.spec_from_file_location("notes_reader", lookup("ai-brain.must-read"))
-    reader = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(reader)
-    try:
-        session = json.loads(os.environ["AIENV_HOOK_INPUT"]).get("session_id") or ""
-    except (ValueError, AttributeError):
-        session = ""
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+def render(reader, rows):
+    return "\n\n".join(f"⚠️ 不足：{reader.vault() / note}（{reason}）" if body is None
+                       else f"## {reader.vault() / note}（{len(body.splitlines())} 行）\n{body}"
+                       for note, body, reason in rows)
+
+
+def role_context(role):
+    reader = load_reader()
+    rows = reader.load_role(role)
+    missing = sum(body is None for _, body, _ in rows)
+    opening = (f"必読{len(rows)}ノートのうち {missing} 件が不足。読了として扱わず、自分で読めなければ報告に書く"
+               if missing else f"必読{len(rows)}ノート＝全文注入済み（{len(rows)}/{len(rows)}）")
+    return f"{opening}\n役＝{role}\n\n{render(reader, rows)}"
+
+
+try:
+    data = json.loads(os.environ["AIENV_HOOK_INPUT"])
+except ValueError:
+    data = {}
+if not isinstance(data, dict):
+    data = {}
+event = "SubagentStart" if data.get("hook_event_name") == "SubagentStart" else "SessionStart"
+worker = os.environ.get("AIENV_CODEX_WORKER") == "1"
+kept = data.get("source") in ("resume", "fork")
+
+context = ""
+if event == "SubagentStart" or worker:
+    role = str(data.get("agent_type") if event == "SubagentStart" else os.environ.get("AIENV_CODEX_WORKER_ROLE") or "")
+    # 職種の定義が無い種類（汎用など）には渡さない。
+    known = {path.stem for path in (LEDGER.parents[2] / "team/rules/agents").glob("*.md")}
+    if role in known and not kept:
+        context = role_context(role)
+elif os.environ.get("AIENV_CODEX_PROJECT_LEADER") == "1":
+    if not kept:
+        context = role_context("project_leader")
+else:
+    reader = load_reader()
+    session = data.get("session_id") or ""
     switcher = lookup("team.session-mode")
     mode = subprocess.run([sys.executable, switcher, "current", "--session", session],
                           capture_output=True, text=True).stdout.strip() or "unknown"
     rows = reader.load(mode)
-    sections = [f"⚠️ 不足：{reader.vault() / note}（{reason}）" if body is None
-                else f"## {reader.vault() / note}（{len(body.splitlines())} 行）\n{body}"
-                for note, body, reason in rows]
     missing = sum(body is None for _, body, _ in rows)
     opening = (
         f"必読{len(rows)}ファイルのうち {missing} 件が不足。読了として扱わず、最初の応答で本人に伝える"
@@ -46,7 +80,7 @@ elif os.environ.get("AIENV_CODEX_WORKER") != "1":
     else:
         opening += f"\n今のモード＝{mode}"
     opening += f"。本人がモードを変えたら、次の作業の前に実行する: python3 {switcher} switch <solo|lean|team>"
-    context = opening + "\n\n" + "\n\n".join(sections)
+    context = opening + "\n\n" + render(reader, rows)
     try:
         command = ["python3", lookup("ai-brain.health-judge"), "observe"]
         if os.environ.get("HEALTH_JUDGE_NOW"):
@@ -65,6 +99,6 @@ elif os.environ.get("AIENV_CODEX_WORKER") != "1":
     context += "\n\n" + health_text
 
 print(json.dumps({"hookSpecificOutput": {
-    "hookEventName": "SessionStart", "additionalContext": context,
+    "hookEventName": event, "additionalContext": context,
 }}, ensure_ascii=False))
 PY

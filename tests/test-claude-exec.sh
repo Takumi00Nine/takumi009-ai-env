@@ -280,6 +280,30 @@ print("1" if (nonempty and excludes_leader) else "0")
 ' "$settings1")"
   assert_true "child_settings_pretooluse_nonempty_and_excludes_leader_hooks" "$py_check"
 
+  # 子の設定にある開始時フックを実際に動かし、必読3ノートの全行が順に届くかを見る。
+  for note in absolute-rules core-worker worker-role-implementer; do
+    python3 -c 'import sys; [print(f"{sys.argv[1]}-{i} 決まりの文 {chr(0x3042) * 60}") for i in range(80)]' "$note" \
+      > "$WORK/preferences/$note.md"
+  done
+  assert_eq "子の開始時フックが必読3ノートの全文を渡す（再開では渡さない）" "ok" "$(python3 - "$settings1" "$WORK/preferences" <<'PY'
+import json, pathlib, re, subprocess, sys
+entries = json.loads(sys.argv[1])["hooks"]["SessionStart"]
+if [bool(re.fullmatch(e["matcher"], s)) for e in entries for s in ("startup", "compact", "resume")] != [True, True, False]:
+    sys.exit(print("動く条件が違う"))
+texts = []
+for hook in entries[0]["hooks"]:
+    out = subprocess.run(["sh", "-c", hook["command"]], input="{}", capture_output=True, text=True, check=True).stdout
+    if out:
+        texts.append(json.loads(out)["hookSpecificOutput"]["additionalContext"])
+if any(len(t.encode("utf-16-le")) // 2 >= 10000 for t in texts):
+    sys.exit(print("上限超え"))
+got = [l for t in texts for l in t.split("\n") if "決まりの文" in l]
+want = [l for n in ("absolute-rules", "core-worker", "worker-role-implementer")
+        for l in (pathlib.Path(sys.argv[2]) / f"{n}.md").read_text().splitlines()]
+print("ok" if got == want else "不一致")
+PY
+)"
+
   # reject_when_source_settings_unreadable_or_empty(8)
   new_fixture
   export AIENV_CHILD_SETTINGS_SRC="$WORK/does-not-exist.json"

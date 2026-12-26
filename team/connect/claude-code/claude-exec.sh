@@ -437,7 +437,13 @@ fi
 
 # --- 手順11: 職種ごとの子の設定（--settingsのインラインJSON）を生成する
 # （§2.5）。 -------------------------------------------------------------
-CHILD_SETTINGS_JSON="$(python3 "$CLAUDE_EXEC_PY" child-settings --src "$CHILD_SETTINGS_SRC" --role "$ROLE" --child-cwd "$OUT_DIR" --agents-dir "$AGENTS_DIR")"
+# 必読ノートの全文を渡す開始時フックも、ここで子だけの設定に入れる。
+MUST_READ="$("$SCRIPT_DIR/../../../core/assembly/ledger-tool.sh" lookup ai-brain.must-read)"
+if [ -z "$MUST_READ" ]; then
+  echo "[$SCRIPT_NAME] FAIL: 必読を渡す部品が台帳から引けません（ai-brain.must-read）" >&2
+  fail_exit 8 child_settings_unavailable
+fi
+CHILD_SETTINGS_JSON="$(python3 "$CLAUDE_EXEC_PY" child-settings --must-read "$MUST_READ" --src "$CHILD_SETTINGS_SRC" --role "$ROLE" --child-cwd "$OUT_DIR" --agents-dir "$AGENTS_DIR")"
 if [ -z "$CHILD_SETTINGS_JSON" ]; then
   echo "[$SCRIPT_NAME] FAIL: 子へ届ける柵を組み立てられません（抽出元が読めない、柵が0本、または Vault 保護の台帳・実体が異常です）: $CHILD_SETTINGS_SRC" >&2
   fail_exit 8 child_settings_unavailable

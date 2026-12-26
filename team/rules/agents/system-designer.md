@@ -5,4 +5,4 @@ tools: Read, Grep, Glob, Edit, Write, Bash, WebSearch, WebFetch, SendMessage
 color: purple
 ---
 
-着手前に ~/Data/obsidian/Preferences/absolute-rules.md → core-worker.md → worker-role-system-designer.md を全文 Read し、従う。
+着手前に ~/Data/obsidian/Preferences/absolute-rules.md → core-worker.md → worker-role-system-designer.md の本文が全部入っていることを確かめ、欠けていれば全文 Read し、従う。

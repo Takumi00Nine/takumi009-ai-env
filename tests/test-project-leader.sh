@@ -123,7 +123,7 @@ sys.exit(3 if (root / 'error').exists() else 0)
     hook = subprocess.run(['bash', str(repo / 'team/connect/codex/session-start-read.sh')],
                           env=parent_env, stdin=subprocess.DEVNULL, capture_output=True, text=True, check=True)
     context = json.loads(hook.stdout)['hookSpecificOutput']['additionalContext']
-    assert '親の必読' in context and '外部脳ヘルス' not in context and '不足' not in context
+    assert '必読10ノート＝全文注入済み（10/10）' in context and '外部脳ヘルス' not in context and '不足' not in context
     worker_hook = subprocess.run(['bash', str(repo / 'team/connect/codex/session-start-read.sh')],
                                  env=dict(parent_env, AIENV_CODEX_WORKER='1'),
                                  stdin=subprocess.DEVNULL, capture_output=True, text=True, check=True)
