@@ -108,7 +108,7 @@ The 9th column, **placement**, says where the installer puts the part: `-` (not 
 #### 0. Install dependencies (common)
 
 ```sh
-brew bundle          # Reads the Brewfile and installs ripgrep, gitleaks, jq, gh, macmon
+brew bundle          # Reads the Brewfile and installs ripgrep, gitleaks, jq, gh
 ```
 
 Claude Code / Codex themselves are outside brew's management, so install them separately from their official sites. `install-main.sh` requires Python 3.11+ (`python3` with `tomllib`); normal and dry-run execution check this before changing any settings.
@@ -618,7 +618,7 @@ Vault への記録はすべてリーダー自身が行う。
 #### 0. 依存ツールの導入（共通）
 
 ```sh
-brew bundle          # Brewfile を見て ripgrep・gitleaks・jq・gh・macmon を導入
+brew bundle          # Brewfile を見て ripgrep・gitleaks・jq・gh を導入
 ```
 
 Claude Code / Codex 本体アプリは brew 管理外のため、各公式サイトから別途インストールしてください。`install-main.sh` は Python 3.11 以上（`tomllib` が使える `python3`）を必要とし、通常実行・dry-run とも設定変更前に検査します。
