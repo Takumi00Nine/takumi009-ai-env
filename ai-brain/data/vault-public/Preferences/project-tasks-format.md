@@ -37,7 +37,7 @@ aliases:
 - **frontmatter の固定キー**＝date／updated／tags／project／status／next／aliases／related（待ちがある案件だけ wait_until＝`YYYY-MM-DDTHH:MM`。待つ間も `status` は `active` のままにし、過ぎた値は次に触るときに消す）。`project` はノート名と同じ値。`status` は `active`／`paused`／`completed`／`closed` の4値で、本人が決めた状態をリーダーが反映する。`next` は15文字以内。
 - **本文は4節・この順・見出し固定**＝①`## 目的`（2〜3行）②`## 進め方の約束`（1行1件・5件くらいまで・理由は Decision へリンク）③`## 今どこ・次に何を`（今の状態1〜2行・次にやること1〜3個。書き換えて更新し、追記しない）④`## 正本の所在`（案件のフォルダと、よく使う資料だけ。個々の途中資料は並べない）。空の節も見出しは残す。
 - **書かないもの**＝製品の決まり・作業の一覧・経緯・日付見出しの積み上げ。
-- **起票**＝新規案件はリーダーが [[Preferences/project-note-sample]] を複製して埋める（[[Preferences/core-workflow]] §1「Projects ノートは着手の前」）。既存の長いノートは、次に触るときにこの型へ直す。**元の本文を `docs/requirements-notes.md` へ丸ごと写してから**書き直す。
+- **起票**＝新規案件はリーダーが [[Preferences/project-note-sample]] を複製して埋める（[[Preferences/core-workflow]] §1）。既存の長いノートは、次に触るときにこの型へ直す。**元の本文を `docs/requirements-notes.md` へ丸ごと写してから**書き直す。
 - 週次の棚卸しが、2,000 字を超えた進行中の案件ノートを知らせる。
 
 ## 案件を進めるとき
