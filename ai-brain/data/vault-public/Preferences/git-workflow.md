@@ -111,6 +111,10 @@ commit/push/private作成/force-push・`visibility=private`・visibilityの読�
 
 **Why:** fixup/wip/export の細かいコミットがそのまま公開履歴に残ると、後から「何が入ったか」を追いにくい。push は不可逆な公開操作なので、その直前に一度きれいにする。ただし整理は"まだ誰も見ていない未push分"に限定し、既に共有された履歴には触れない。push の確認を private repo でまで求めると往復が増えるだけで安全性は上がらない（2026-09-19 本人決定＝[[Decisions/2026-09-19-commit-free-push-by-visibility]]）。
 
+## 公開スナップショットを作るとき
+
+- 公開スナップショットの export（`export-public-vault.sh`）の実行時機はこの節が正本＝週次メンテ Phase0、案件の締め（[[Preferences/core-workflow]] §2 の2ゲート直前）、および設定・規則だけを変更して案件締めを伴わない Preferences 編集セッションの締め。同じ締めで重なるときは1回。生成・commit はメイン機のリーダーが行い、public への push は本人判断。
+
 ## 🚩 ルール：GitHub Release はキリの良いタイミングで提案する
 
 **プロジェクトが区切りを迎えたとき、GitHub Release 作成をユーザーに提案する。**

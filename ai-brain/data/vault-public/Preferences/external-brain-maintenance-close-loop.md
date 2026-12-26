@@ -18,10 +18,10 @@ aliases:
 ---
 
 # 外部脳メンテの締めループ（対処→再実行→読み直し）
-> ヘルス・棚卸しの対処を本番経路で確かめてから完了する手順。行動則＝[[Preferences/mac-leader]] §8。教訓の即時昇格は [[Preferences/fragments-workflow#4. 昇格・記事化]]。理由＝[[Decisions/2026-09-21-maintenance-close-loop]]・[[Decisions/2026-11-02-external-brain-three-stage-ladder]]。
+> ヘルス・棚卸しの対処を本番経路で確かめてから完了する手順。行動則＝[[Preferences/mac-leader]] §7。教訓の即時昇格は [[Preferences/fragments-workflow#4. 昇格・記事化]]。理由＝[[Decisions/2026-09-21-maintenance-close-loop]]・[[Decisions/2026-11-02-external-brain-three-stage-ladder]]。
 
 ## 1. 発火と分岐
-- **本ループの対象＝本人が外部脳のヘルス・棚卸しの対処を求めたとき**（WARNING は依頼まで言及しない。例外＝気になる道具の一覧の2種類＝[[Preferences/mac-leader]] §8）。教訓の昇格は本人の明示指示を待たず、[[Preferences/fragments-workflow]] §4 に従う（[[Decisions/2026-11-02-external-brain-three-stage-ladder]]）。
+- **本ループの対象＝本人が外部脳のヘルス・棚卸しの対処を求めたとき**（WARNING は依頼まで言及しない。例外＝気になる道具の一覧の2種類＝[[Preferences/mac-leader]] §7）。教訓の昇格は本人の明示指示を待たず、[[Preferences/fragments-workflow]] §4 に従う（[[Decisions/2026-11-02-external-brain-three-stage-ladder]]）。
 - **`stage=ERROR` は本ループの対象外**＝[[Decisions/2026-09-20-health-self-explain-error-only-autofix]] のとおり、最初の応答で自発的に「診断→主体 AI の項目の対処→その源の本番経路を 1 回だけ再実行（読込＝対象ノートの読み直し 1 回・想起＝想起フックの再実行 1 回）」を行い、失敗したら 2 回目をせず診断結果と対処案の提示に切り替える（2 周の上限は適用しない）。
 
 ## 2. 現在値を読む（着手時と各周の終わり）
