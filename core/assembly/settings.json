@@ -276,7 +276,6 @@
     ]
   },
   "enabledPlugins": {
-    "skill-creator@claude-plugins-official": true,
     "obsidian@obsidian-skills": true,
     "usage-bars@takumi009-mods": true,
     "worklist@takumi009-mods": true
