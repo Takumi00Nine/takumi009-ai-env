@@ -15,8 +15,8 @@ Bash側（team/connect/claude-code/claude-exec.sh）へ複製しない。
       NUL区切りで標準出力する（値は出さない＝FR-15）。
 
   child-settings --src <path> --role <職種> --child-cwd <絶対パス> --agents-dir <dir> --must-read <path>
-      (1)親から抽出する層 + 必読の全文を渡す層（SessionStart）+ カナリア（SessionEnd）を組んだ `--settings` インラインJSONを
-      標準出力する。抽出元が読めない／解析できない／(1)が0commandなら
+      (1)親から抽出する層 + 要約を始める長さ（env）+ 必読の全文を渡す層（SessionStart）+ カナリア（SessionEnd）を組んだ `--settings` インラインJSONを
+      標準出力する。抽出元が読めない／解析できない／(1)が0command／要約を始める長さが無いなら
       非0で終わる（呼び出し側はexit 8にする＝F3）。
 
   classify --raw <path> [--timed-out]
@@ -118,7 +118,15 @@ def cmd_child_settings(args: argparse.Namespace) -> int:
     # シェル側で展開させない（パスをそのままcommandに埋め込む＝設計§2.5(3)）。
     canary_command = ': > "{}"'.format(canary_path.replace('"', '\\"'))
 
+    # 子は本人の設定も親の環境変数も受け継がないので、要約を始める長さをここで渡す。
+    env = src.get("env")
+    window = env.get("AIENV_WORKER_COMPACT_WINDOW") if isinstance(env, dict) else None
+    if not isinstance(window, str) or not window.isdigit():
+        sys.stderr.write("CHILD_SETTINGS_COMPACT_WINDOW_MISSING: AIENV_WORKER_COMPACT_WINDOW\n")
+        return 1
+
     result = {
+        "env": {"CLAUDE_CODE_AUTO_COMPACT_WINDOW": window},
         "hooks": {
             "PreToolUse": combined,
             # 再開（resume）では渡さない＝本文が会話に残っている。要約の後は渡し直す。

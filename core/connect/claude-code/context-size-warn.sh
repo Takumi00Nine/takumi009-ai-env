@@ -3,7 +3,7 @@
 # transcript から長さを推定し、要約前に案件ノートの未記録分を書く合図を出す。
 #
 # 環境変数（値の正本は core/assembly/settings.json の env）:
-#   CLAUDE_CODE_AUTO_COMPACT_WINDOW  共通の要約開始値
+#   CLAUDE_CODE_AUTO_COMPACT_WINDOW  マックリーダーの要約開始値
 #   CTX_REWARN_STEP  再警告の増分。警告長＝要約開始値−この幅
 #   CTX_WARN_MODELS  対象モデルの grep 正規表現（既定 . ＝全モデル）
 # リーダー判定はモデルでなく transcript の agentName で行う（2026-08-10 実測:

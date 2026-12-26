@@ -98,7 +98,8 @@ make_fake_repo() {
   cat > "$repo/core/assembly/settings.json" <<'EOF'
 {
   "env": {
-    "CLAUDE_CODE_AUTO_COMPACT_WINDOW": "300000",
+    "CLAUDE_CODE_AUTO_COMPACT_WINDOW": "700000",
+    "AIENV_WORKER_COMPACT_WINDOW": "500000",
     "CTX_REWARN_STEP": "50000"
   },
   "permissions": {

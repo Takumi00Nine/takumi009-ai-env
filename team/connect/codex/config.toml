@@ -28,8 +28,8 @@ approval_policy = "never"
 
 model = "gpt-6.1-sol"
 model_reasoning_effort = "medium"
-# 共通値は core/assembly/settings.json の環境変数欄。installer が数値へ展開する。
-model_auto_compact_token_limit = __AIENV_AUTO_COMPACT_WINDOW__
+# 値は core/assembly/settings.json の AIENV_WORKER_COMPACT_WINDOW（マックリーダー以外の値）。installer が数値へ展開する。
+model_auto_compact_token_limit = __AIENV_WORKER_COMPACT_WINDOW__
 
 # 2026-08-08 本人指示: workspace-write サンドボックスでもネットワーク許可を常時有効化。
 # 理由＝Web裏取り（absolute-rules 4）を Codex 委任でも常に可能にする。

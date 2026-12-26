@@ -770,12 +770,12 @@ def flatten(d, prefix=''):
 def load(path):
     with open(path) as f:
         text = f.read()
-    if path == sys.argv[2] and '__AIENV_AUTO_COMPACT_WINDOW__' in text:
+    if path == sys.argv[2] and '__AIENV_WORKER_COMPACT_WINDOW__' in text:
         with open(sys.argv[5]) as f:
-            value = json.load(f)['env']['CLAUDE_CODE_AUTO_COMPACT_WINDOW']
+            value = json.load(f)['env']['AIENV_WORKER_COMPACT_WINDOW']
         if not isinstance(value, str) or not value.isascii() or not value.isdigit():
             raise ValueError('invalid shared compact window')
-        text = text.replace('__AIENV_AUTO_COMPACT_WINDOW__', str(int(value)))
+        text = text.replace('__AIENV_WORKER_COMPACT_WINDOW__', str(int(value)))
     return tomllib.loads(text)
 
 table_prefixes = [p for p in sys.argv[3].split(chr(0x1f)) if p]

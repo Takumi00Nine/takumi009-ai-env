@@ -86,8 +86,8 @@ assert_eq "導入が正常終了する" 0 "$rc"
 assert_true "初回はプレースホルダ展開済みテンプレそのもの" "$(python3 - "$FAKE_HOME" "$REPO_ROOT" <<'PY'
 import json, pathlib, sys
 home, repo = map(pathlib.Path, sys.argv[1:])
-window = json.loads((repo/'core/assembly/settings.json').read_text())['env']['CLAUDE_CODE_AUTO_COMPACT_WINDOW']
-expected = (repo/'team/connect/codex/config.toml').read_text().replace('__AIENV_HOME__', str(home)).replace('__AIENV_AUTO_COMPACT_WINDOW__', str(int(window)))
+window = json.loads((repo/'core/assembly/settings.json').read_text())['env']['AIENV_WORKER_COMPACT_WINDOW']
+expected = (repo/'team/connect/codex/config.toml').read_text().replace('__AIENV_HOME__', str(home)).replace('__AIENV_WORKER_COMPACT_WINDOW__', str(int(window)))
 assert (home/'.codex/config.toml').read_text() == expected
 PY
 [ "$?" -eq 0 ] && echo 1 || echo 0)"
@@ -209,8 +209,8 @@ for key, value in old['mcp_servers']['node_repl']['env'].items():
 # 既存に無いアプリ管理キーはテンプレから補う。
 assert node['startup_timeout_sec'] == 120
 assert node['env']['CODEX_HOME'] == str(home/'.codex')
-window = json.loads((repo/'core/assembly/settings.json').read_text())['env']['CLAUDE_CODE_AUTO_COMPACT_WINDOW']
-template = tomllib.loads((repo/'team/connect/codex/config.toml').read_text().replace('__AIENV_HOME__', str(home)).replace('__AIENV_AUTO_COMPACT_WINDOW__', window))
+window = json.loads((repo/'core/assembly/settings.json').read_text())['env']['AIENV_WORKER_COMPACT_WINDOW']
+template = tomllib.loads((repo/'team/connect/codex/config.toml').read_text().replace('__AIENV_HOME__', str(home)).replace('__AIENV_WORKER_COMPACT_WINDOW__', window))
 for key in ('model', 'model_reasoning_effort', 'sandbox_workspace_write'):
     assert live[key] == template[key], key
 assert live['features'] == dict(template['features'], unknown_feature='keep')

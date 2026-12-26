@@ -338,7 +338,7 @@ generate_config_toml() {
   local table_prefixes leaf_keys
   table_prefixes="$(printf '%s\x1f' "${KNOWN_APP_MANAGED_TOML_TABLE_PREFIXES[@]}")"
   leaf_keys="$(printf '%s\x1f' "${KNOWN_APP_MANAGED_TOML_LEAF_KEYS[@]}")"
-  if ! python3 - "$src" "$dest" "$tmp" "$HOME" "$AIENV_AUTO_COMPACT_WINDOW" "$table_prefixes" "$leaf_keys" <<'PY'
+  if ! python3 - "$src" "$dest" "$tmp" "$HOME" "$AIENV_WORKER_COMPACT_WINDOW" "$table_prefixes" "$leaf_keys" <<'PY'
 import datetime, json, pathlib, sys, tomllib
 
 src, dest, tmp, home, window, prefixes, leaves = sys.argv[1:]
@@ -377,7 +377,7 @@ def toml_value(value):
 
 try:
     text = pathlib.Path(src).read_text().replace('__AIENV_HOME__', home)
-    text = text.replace('__AIENV_AUTO_COMPACT_WINDOW__', window)
+    text = text.replace('__AIENV_WORKER_COMPACT_WINDOW__', window)
     template = tomllib.loads(text)
     live_path = pathlib.Path(dest)
     if live_path.exists() or live_path.is_symlink():
@@ -445,9 +445,12 @@ def positive_integer(key):
     return int(value)
 compact_window = positive_integer("CLAUDE_CODE_AUTO_COMPACT_WINDOW")
 rewarn_step = positive_integer("CTX_REWARN_STEP")
+# マックリーダー以外（プロジェクトリーダー・ワーカー・Codex）の値。
+worker_window = positive_integer("AIENV_WORKER_COMPACT_WINDOW")
 # Claudeの対応範囲内の整数のみ。欠落や範囲外を別の既定値で補わない。
-if not 100000 <= compact_window <= 1000000:
-    sys.exit("CLAUDE_CODE_AUTO_COMPACT_WINDOW outside supported range")
+for key, value in (("CLAUDE_CODE_AUTO_COMPACT_WINDOW", compact_window), ("AIENV_WORKER_COMPACT_WINDOW", worker_window)):
+    if not 100000 <= value <= 1000000:
+        sys.exit(key + " outside supported range")
 if not 0 < rewarn_step < compact_window:
     sys.exit("CTX_REWARN_STEP must be positive and below the compact window")
 '
@@ -457,11 +460,11 @@ if not 0 < rewarn_step < compact_window:
 check_settings_template() {
   local err
   if ! err="$(python3 -c "$SETTINGS_TPL_CHECK_PY
-print(compact_window)
+print(worker_window)
 " "$DIR/$1" 2>&1)"; then
     fail_settings_generation "settings.json の雛形が不正です。何も変えていません: $DIR/$1（${err##*$'\n'}）"
   fi
-  AIENV_AUTO_COMPACT_WINDOW="$err"
+  AIENV_WORKER_COMPACT_WINDOW="$err"
 }
 
 generate_settings_json() {

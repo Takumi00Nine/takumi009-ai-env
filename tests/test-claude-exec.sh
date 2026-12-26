@@ -91,6 +91,7 @@ EOF
   SETTINGS_SRC="$WORK/settings-src.json"
   cat > "$SETTINGS_SRC" <<EOF
 {
+  "env": {"CLAUDE_CODE_AUTO_COMPACT_WINDOW": "700000", "AIENV_WORKER_COMPACT_WINDOW": "500000"},
   "hooks": {
     "PreToolUse": [
       {"matcher":"Bash","hooks":[
@@ -279,6 +280,9 @@ excludes_leader = not any(
 print("1" if (nonempty and excludes_leader) else "0")
 ' "$settings1")"
   assert_true "child_settings_pretooluse_nonempty_and_excludes_leader_hooks" "$py_check"
+
+  assert_eq "子へはワーカー用の要約開始値だけを渡す" '{"CLAUDE_CODE_AUTO_COMPACT_WINDOW": "500000"}' \
+    "$(python3 -c 'import json,sys; print(json.dumps(json.loads(sys.argv[1])["env"]))' "$settings1")"
 
   # 子の設定にある開始時フックを実際に動かし、必読3ノートの全行が順に届くかを見る。
   for note in absolute-rules core-worker worker-role-implementer; do
