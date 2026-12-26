@@ -177,12 +177,29 @@ role.leader: configured model=test
         self.assertTrue(all('run_id' not in r for r in rows if r['event'] == 'expected'))
         path = self.vault / 'Knowledge/safety.md'
         path.write_text(path.read_text().replace('安全柵が守る振る舞いを確認する。', 'まず安全柵の目的を確認する。'))
-        self.assertIn('まず安全柵の目的', self.prompt('claude', prompt))
-        self.assertEqual(len(self.prompt('codex', prompt, extra={'VAULT_RECALL_MAX_ITEMS': '1'}).splitlines()), 2)  # 案内の1行＋1件
+        self.assertIn('まず安全柵の目的', self.prompt('claude', prompt, session='edited'))
+        self.assertEqual(len(self.prompt('codex', prompt, session='edited', extra={'VAULT_RECALL_MAX_ITEMS': '1'}).splitlines()), 2)  # 案内の1行＋1件
         self.assertEqual(self.prompt('codex', prompt, extra={'AIENV_CODEX_WORKER': '1'}), '')
         before = self.log.read_text()
         self.run_cmd([str(self.hook), '--leader', 'claude'], '{"agent_id":"worker","prompt":"安全柵のテストを減らす"}')
         self.assertEqual(self.log.read_text(), before)
+
+    def test_same_conversation_shows_once_until_compaction(self):
+        both = '安全柵のテスト。別のタスクに回す'
+        starts = {'claude': ['bash', str(repo / 'core/connect/claude-code/session-start-compose.sh')],
+                  'codex': ['bash', str(repo / 'team/connect/codex/session-start-read.sh')]}
+        for leader, start in starts.items():
+            with self.subTest(leader):
+                self.assertIn('Knowledge/safety.md#tests', self.prompt(leader, '安全柵のテスト'))
+                again = self.prompt(leader, both)  # 前に出したものだけを外す。
+                self.assertNotIn('Knowledge/safety.md#tests', again)
+                self.assertIn('Decisions/fix.md', again)
+                self.assertEqual(self.prompt(leader, both), '')
+                self.assertIn('Knowledge/safety.md#tests', self.prompt(leader, both, session='other'))
+                for source, shown_again in (('resume', False), ('compact', True)):
+                    result = self.run_cmd(start, json.dumps({'session_id': 'same', 'source': source}))
+                    self.assertEqual(result.returncode, 0, result.stderr[-300:])
+                    self.assertEqual('Decisions/fix.md' in self.prompt(leader, both), shown_again, source)
 
     def test_codex_without_claude_config_or_hooks(self):
         # installer が配置したリンクだけで起動する。記録の置き場だけは従来どおり。

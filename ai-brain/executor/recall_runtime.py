@@ -8,6 +8,7 @@ import argparse
 import json
 import os
 from pathlib import Path
+import re
 import signal
 import sys
 import uuid
@@ -17,11 +18,42 @@ from keyword_recall_helper import (BudgetExceeded, RECALL_CONFIG_PATH,
                                    load_recall_config, recall_records)
 
 
+def shown_file(config, leader, session):
+    """この会話で出した id の置き場。会話の番号が無ければ None（毎回出す）。"""
+    name = re.sub(r"[^A-Za-z0-9_-]", "_", session)
+    return Path(config["shown_dir"]) / f"{leader}-{name}.txt" if name else None
+
+
+def read_shown(path):
+    try:
+        return set(path.read_text(encoding="utf-8").splitlines()) if path else set()
+    except (OSError, UnicodeError):
+        return set()  # 読めなければ外さずに出す。
+
+
+def add_shown(path, ids, keep_days):
+    if not path or not ids:
+        return
+    try:
+        if not path.exists():
+            path.parent.mkdir(parents=True, exist_ok=True)
+            limit = time.time() - keep_days * 86400
+            for old in path.parent.glob("*.txt"):
+                if old.stat().st_mtime < limit:
+                    old.unlink()
+        with path.open("a", encoding="utf-8") as stream:
+            stream.writelines(f"{item}\n" for item in ids)
+    except OSError:
+        pass  # 覚えられなければ、次も出るだけ。
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--leader", choices=load_recall_config()["leaders"], required=True)
     parser.add_argument("--observe", action="store_true", help="独立した発火期待だけを記録")
     parser.add_argument("--manual", action="store_true", help="stdin の任意文を同じ照合へ渡す")
+    parser.add_argument("--forget-shown", action="store_true",
+                        help="会話の始めのフックの入力を受け、出した記録を消す（再開では消さない）")
     parser.add_argument("--session-id", default="manual")
     parser.add_argument("--vault", default=os.environ.get("VAULT_RECALL_VAULT", str(Path.home() / "Data/obsidian")))
     parser.add_argument("--budget-ms", type=float)
@@ -39,6 +71,11 @@ def main():
     if payload.get("agent_id") or payload.get("agent_type"):
         return
     session = args.session_id if args.manual else payload.get("session_id", "")
+    if args.forget_shown:
+        path = shown_file(load_recall_config(), args.leader, session)
+        if path and payload.get("source") not in ("resume", "fork"):
+            path.unlink(missing_ok=True)
+        return
     mode = "manual" if args.manual else "hook"
     run_id = None if args.observe else str(uuid.uuid4())
     # 既定値は JSON のみ。読めない・壊れた JSON は外側で診断し、health も記録障害にする。
@@ -94,7 +131,9 @@ def main():
         if not Path(args.vault).is_dir():
             raise FileNotFoundError()
         prompt = raw if args.manual else payload.get("prompt", "")
-        result = recall_records(args.vault, prompt, config, started_at=PROCESS_STARTED)
+        shown_path = None if args.manual else shown_file(config, args.leader, session)
+        result = recall_records(args.vault, prompt, config, started_at=PROCESS_STARTED,
+                                shown=read_shown(shown_path))
     except BudgetExceeded:
         error = {"kind": "timeout", "reason": "待ち時間上限を超過"}
     except (OSError, UnicodeError):
@@ -106,8 +145,10 @@ def main():
     if error:
         record("failed", error=error)
         return
-    if not record("completed", items=[item["id"] for item in result["candidates"]]):
+    ids = [item["id"] for item in result["candidates"]]
+    if not record("completed", items=ids):
         return
+    add_shown(shown_path, ids, config["shown_keep_days"])
     if result["text"]:
         if args.manual:
             print(result["text"])

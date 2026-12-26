@@ -5,5 +5,7 @@
   "text_chars": 70,
   "budget_ms": 1000,
   "log_path": "~/.claude/logs/vault-recall.jsonl",
+  "shown_dir": "~/.claude/logs/recall-shown",
+  "shown_keep_days": 30,
   "health_path": "~/.claude/logs/health/recall-observation.json"
 }

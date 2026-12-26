@@ -64,6 +64,12 @@ elif os.environ.get("AIENV_CODEX_PROJECT_LEADER") == "1":
     if not kept:
         context = role_context("project_leader")
 else:
+    # 想起で出した記録を消す（要約の後は、前に出した一覧が会話から落ちるため）。
+    try:
+        subprocess.run(["bash", lookup("ai-brain.recall"), "--leader", "codex", "--forget-shown"],
+                       input=os.environ["AIENV_HOOK_INPUT"], capture_output=True, text=True)
+    except (OSError, subprocess.CalledProcessError):
+        pass
     reader = load_reader()
     session = data.get("session_id") or ""
     switcher = lookup("team.session-mode")

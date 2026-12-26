@@ -77,6 +77,11 @@ if [ "${1:-}" = "--part" ]; then
   exec python3 "${reader%%$'\n'*}" part "$2" "$3" --mode "${mode:-unknown}"
 fi
 
+# 想起で出した記録を消す（要約の後は、前に出した一覧が会話から落ちるため）。失敗しても注入は続ける。
+if recall="$(bash "$LEDGER_TOOL" lookup ai-brain.recall 2>/dev/null)"; then
+  printf '%s' "$INPUT" | bash "${recall%%$'\n'*}" --leader claude --forget-shown >/dev/null 2>&1
+fi
+
 # warn_line <固定文> — 警告行を 1 件足す（同じ行は 1 回だけ）。同じ行を stderr へも。
 WARNINGS=""
 warn_line() {

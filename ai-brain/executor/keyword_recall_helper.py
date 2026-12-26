@@ -31,6 +31,7 @@ def load_recall_config(path=None, **overrides):
                  "text_chars": "VAULT_RECALL_TEXT_CHARS",
                  "budget_ms": "VAULT_RECALL_KEYWORD_BUDGET_MS"}
     for key, env_name in (("log_path", "VAULT_RECALL_LOG"),
+                          ("shown_dir", "VAULT_RECALL_SHOWN_DIR"),
                           ("health_path", "HEALTH_RECALL_OBSERVATION_FILE")):
         if env_name in os.environ:
             config[key] = os.environ[env_name]
@@ -92,11 +93,12 @@ def format_tools(tools):
                                      for tool in tools])
 
 
-def recall_records(vault_root, prompt, config, started_at=None):
+def recall_records(vault_root, prompt, config, started_at=None, shown=frozenset()):
     """共通入口から使う S1 の読取→照合→順位→整形。Vault には書かない。
 
     config は load_recall_config で解決済みのものを渡す。入口で計測した
     started_at も渡せる。期限を超えたら途中結果を返さず BudgetExceeded。
+    shown＝この会話で出した id。件数を絞った後に外し、空いた分を下の順位で埋めない。
     戻り値は {candidates: 共通レコード＋matched, text: 文面, issues: 書式不備}。
     """
     started_at = time.monotonic() if started_at is None else started_at
@@ -116,12 +118,12 @@ def recall_records(vault_root, prompt, config, started_at=None):
     candidates.sort(key=lambda record: record["id"])
     candidates.sort(key=lambda record: (len(record["matched"]), record.get("date") or max(
         (row["date"] for row in record.get("occurrences", [])), default="")), reverse=True)
-    candidates = candidates[:config["max_items"]]
+    candidates = [record for record in candidates[:config["max_items"]] if record["id"] not in shown]
     # 道具は別の枠で出す（記録が多い話題でも埋もれさせない）。
     tools = [{**tool, "matched": matched} for tool in read_tool_list(vault_root)
              if (matched := matched_words(tool["words"], prompt))]
     tools.sort(key=lambda tool: len(tool["matched"]), reverse=True)
-    tools = tools[:config["max_tools"]]
+    tools = [tool for tool in tools[:config["max_tools"]] if tool["id"] not in shown]
     text = "\n".join(filter(None, (format_recall_records(candidates, config["text_chars"]), format_tools(tools))))
     if time.monotonic() >= deadline:
         raise BudgetExceeded()
