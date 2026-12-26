@@ -38,7 +38,7 @@
 # テスト用の差し替え口＝AIENV_USAGE_FETCH_TEST_LIB=1（source されたときは
 # main を呼ばない）・AIENV_USAGE_CONFIG_FILE（config.sh の読み元を差し替え）・
 # XDG_CACHE_HOME/XDG_CONFIG_HOME/HOME（キャッシュ・キーチェーンの読み元を
-# 差し替え）・AIENV_USAGE_TEST_NOTIFY_LOG（usage/executor/usage-notify.sh 側）。
+# 差し替え）。
 #
 # (README "Usage fetcher" 2026-09-19) `usage/executor/usage-fetch.sh` fetches Claude's OAuth usage percentages, Codex's `rateLimits`, and (since 2026-09-09) Codex's banked rate-limit reset credits (`reset_credits`, see "Codex tickets" in usage/executor/usage_snapshot.py) once a minute (LaunchAgent `com.takumi009.usage-fetch`) and writes them atomically to `~/.cache/claude-codex-usage/{claude,codex}-cache.json` — the same paths and `schema_version` (1) that the Dock-rendering display script `cmux-usage-watch.sh` reads (bundled in the separate `dotfiles` repo).
 # A rate-limited (429) response is a complete no-op (not a byte of the cache changes); any other failure (timeout, network error, malformed response, missing `codex` command) is recorded as `last_error` without touching `fetched_at`, so a display reading a stale-but-`ok` cache and a display reading a freshly-recorded failure are always distinguishable.
@@ -52,12 +52,8 @@ while [ -L "$_self" ]; do
 done
 SCRIPT_DIR="$(cd "$(dirname "$_self")" && pwd)"
 
-# shellcheck source=core/executor/notice.sh
-. "$SCRIPT_DIR/../../core/executor/notice.sh"
 # shellcheck source=usage/executor/usage-source.sh
 . "$SCRIPT_DIR/usage-source.sh"
-# shellcheck source=usage/executor/usage-notify.sh
-. "$SCRIPT_DIR/usage-notify.sh"
 
 load_config() {
   CONFIG_DIR="${XDG_CONFIG_HOME:-$HOME/.config}/claude-codex-usage"
@@ -69,17 +65,10 @@ load_config() {
   REFRESH_INTERVAL="${REFRESH_INTERVAL:-300}"
   REQUEST_TIMEOUT="${REQUEST_TIMEOUT:-15}"
   RETRY_COUNT="${RETRY_COUNT:-2}"
-  WARN_THRESHOLD="${WARN_THRESHOLD:-80}"
-  NOTIFY_THRESHOLD="${NOTIFY_THRESHOLD:-20}"
-  NOTIFY_FLOOR="${NOTIFY_FLOOR:-5}"
-  NOTIFY_SOUND="${NOTIFY_SOUND:-Ping}"
-  RESET_HOOK="${RESET_HOOK:-}"
-  HOOK_TIMEOUT="${HOOK_TIMEOUT:-60}"
   CLAUDE_TOKEN_EXPIRY_SKEW_SECONDS="${CLAUDE_TOKEN_EXPIRY_SKEW_SECONDS:-120}"
   validate_config_numbers
   LOCK_DIR="$CACHE_DIR/locks"
   TMP_DIR="$CACHE_DIR/tmp"
-  NOTIFY_STATE="$CACHE_DIR/notify-state.json"
 }
 
 log() {
@@ -155,10 +144,6 @@ validate_config_numbers() {
   normalize_int_config REFRESH_INTERVAL 300 1 ""
   normalize_int_config REQUEST_TIMEOUT 15 1 ""
   normalize_int_config RETRY_COUNT 2 0 ""
-  normalize_int_config WARN_THRESHOLD 80 0 100
-  normalize_int_config NOTIFY_THRESHOLD 20 0 100
-  normalize_int_config NOTIFY_FLOOR 5 0 100
-  normalize_int_config HOOK_TIMEOUT 60 1 ""
   normalize_int_config CLAUDE_TOKEN_EXPIRY_SKEW_SECONDS 120 0 ""
 }
 
@@ -217,7 +202,7 @@ lock_max_age() {
   # retry_fetch の最悪実行時間（(RETRY_COUNT+1)回の試行 + 最大RETRY_COUNT回の
   # 指数バックオフ・各32秒上限）を必ず上回らせる。実行中の保持者のロックを
   # stale と誤判定しないため。
-  printf '%s\n' $(( REQUEST_TIMEOUT * (RETRY_COUNT + 1) + 32 * RETRY_COUNT + HOOK_TIMEOUT + 30 ))
+  printf '%s\n' $(( REQUEST_TIMEOUT * (RETRY_COUNT + 1) + 32 * RETRY_COUNT + 30 ))
 }
 
 with_lock() {
@@ -337,12 +322,6 @@ refresh_service() {
       return 1
     }
     rm -f "$out" "$err" 2>/dev/null
-    # ⚠️ 検証職1巡目MINOR-8対応: 通知処理の失敗（osascript失敗・
-    # notify-state書き込み失敗）を観測可能にする。取得自体は成功している
-    # ため戻り値は0のまま（通知は付随機能・取得の成否とは別軸）。
-    if ! with_lock notify process_notifications "$service" "$cache"; then
-      log "$service: notification processing failed (notify-state write failure); usage data was still recorded successfully"
-    fi
     return 0
   fi
 
@@ -358,9 +337,6 @@ refresh_service() {
     if ! write_failure_cache "$service" "$cache" "auth_expired" "access token expired; open Claude Code to refresh it" "null" 0; then
       log "$service: failed to write failure cache (auth_expired)"
       return 1
-    fi
-    if ! with_lock notify auth_expired_notify_once "$service"; then
-      log "$service: auth-expired notification failed (notify-state write failure)"
     fi
     return 0
   fi

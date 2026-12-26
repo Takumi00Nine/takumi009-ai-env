@@ -128,7 +128,6 @@ PY_HEALTH
   echo '#!/bin/bash' > "$repo/usage/executor/usage-inject.sh"
   # 実台帳の配置行（9列目）にある残り2本＝real ledger.tsv に合わせて追加
   # （本体は実装と無関係のstub。正本はコピーした台帳側）。
-  echo '#!/bin/bash' > "$repo/core/connect/claude-code/prompt-answer.sh"
   chmod +x "$repo"/*/executor/*.sh "$repo"/*/connect/*/*.sh "$repo"/core/assembly/check-sub-update.sh
   echo '# agent' > "$repo/team/rules/agents/sample-agent.md"
   echo '# AGENTS' > "$repo/team/connect/codex/AGENTS.md"
@@ -168,7 +167,6 @@ install_fake_home() {
   ln -s "$repo/team/connect/claude-code/mode-remind.sh" "$home/.claude/hooks/mode-remind.sh"
   ln -s "$repo/team/connect/claude-code/worklist-remind.sh" "$home/.claude/hooks/worklist-remind.sh"
   ln -s "$repo/usage/executor/usage-inject.sh" "$home/.claude/hooks/usage-inject.sh"
-  ln -s "$repo/core/connect/claude-code/prompt-answer.sh" "$home/.claude/hooks/code27-call-clear.sh"
   ln -s "$repo/team/rules/agents/sample-agent.md" "$home/.claude/agents/sample-agent.md"
   ln -s "$repo/team/connect/codex/AGENTS.md" "$home/.codex/AGENTS.md"
   # Codex 職種はフォルダごとリンク（Codex は職種ファイル自体のリンクを拒否する・2026-11-04）。

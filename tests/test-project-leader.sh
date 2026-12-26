@@ -29,11 +29,8 @@ with tempfile.TemporaryDirectory(prefix='project-leader-test-') as temporary:
     notes = 'absolute-rules core-conduct core-workflow coding-delegation worker-role-prompts vault-operation codex-exec-worker session-handoff project-tasks-format mode-team'.split()
     for name in notes:
         (prefs / (name + '.md')).write_text('fixture ' + name)
-    # Any cmux operation fails; the notification mouth uses the fake osascript.
+    # Any cmux operation fails.
     (binary / 'cmux').write_text('#!/bin/sh\nexit 9\n')
-    (binary / 'osascript').write_text('''#!/bin/sh
-{ printf '%s' "$*" | tr '\\n' ' '; echo; } >> "$HOME/notices"
-''')
     (binary / 'launchctl').write_text('#!/bin/sh\nexit 0\n')
     (binary / 'codex').write_text('''#!/usr/bin/env python3
 import json, os, pathlib, subprocess, sys, time
@@ -60,8 +57,6 @@ report.write_text(json.dumps({'summary':'fixture summary','pending':['approval']
     'reason':'fixture boundary','read_notes':['fixture'],'written_notes':[]}))
 subprocess.run(command + ['report','--state-dir',str(state),'--file',str(report)], check=True, stdout=subprocess.DEVNULL)
 subprocess.run(command + ['report','--state-dir',str(state),'--file',str(report)], check=True, stdout=subprocess.DEVNULL)
-notices = pathlib.Path(os.environ['HOME']) / 'notices'
-(root / 'before-exit-notices').write_text(str(len(notices.read_text().splitlines()) if notices.exists() else 0))
 if (root / 'recover-ok').exists():
     event = root / 'recovered.json'
     event.write_text(json.dumps({'actor':'parent','worker':'parent','event':'recovery-complete',
@@ -76,21 +71,13 @@ sys.exit(3 if (root / 'error').exists() else 0)
     declaration.write_text(json.dumps({'version':1,'workspaces':{'fixture-workspace':'example'}}))
     env = dict(os.environ, HOME=str(home), PATH=str(binary) + os.pathsep + os.environ['PATH'],
                AIENV_PREFERENCES_DIR=str(prefs), CMUX_TASK_STATE=str(declaration),
-               CMUX_TASK_CMUX_BIN=str(binary / 'cmux'), AIENV_NOTIFY_WAIT_SECS='1',
+               CMUX_TASK_CMUX_BIN=str(binary / 'cmux'), 
                LEADER_TEST_ROOT=str(root), LEADER_TEST_STATE=str(state), LEADER_TEST_CLI=str(cli),
                LEADER_TEST_NOTE=str(note))
-    # Never inherit selected components, a real ledger, or a real notification log.
-    for key in ('AIENV_LEDGER','AIENV_COMPONENTS_FILE','AIENV_NOTIFY_LOG','CMUX_SOCKET_PATH',
+    # Never inherit selected components, or a real ledger.
+    for key in ('AIENV_LEDGER','AIENV_COMPONENTS_FILE','CMUX_SOCKET_PATH',
                 'CMUX_BUNDLED_CLI_PATH','CMUX_WORKSPACE_ID','CMUX_SURFACE_ID'):
         env.pop(key, None)
-    # The production ledger has no destinations (2026-11-20); check delivery through a routed copy.
-    rows = [line.split('\t') for line in (repo / 'core/data/ledger.tsv').read_text().splitlines()]
-    for row in rows:
-        if row[0] == 'part' and row[2:5] == ['notify', 'connect', 'macos']:
-            row[7] = 'call.ask'
-    routed = root / 'routed.tsv'
-    routed.write_text(''.join('\t'.join(row) + '\n' for row in rows))
-    env['AIENV_LEDGER'] = str(routed)
 
     def invoke(command, *args, ok=True):
         result = subprocess.run([sys.executable,str(cli),command,'--state-dir',str(state),*map(str,args)],
@@ -182,15 +169,10 @@ sys.exit(3 if (root / 'error').exists() else 0)
     assert all(str(prefs / (name + '.md')) in call['prompt'] for name in notes)
     assert 'core-worker.md' not in call['prompt'] and 'worker-role-implementer.md' not in call['prompt']
     assert '本人承認前' in call['prompt']
-    assert '同じ報告で通知口を別途呼ばない' in call['prompt']
     assert call['argv'][call['argv'].index('-s')+1] == 'danger-full-access'
     assert call['argv'][call['argv'].index('-C')+1] == str(worktree.resolve())
     assert 'fixture parent update' in note.read_text()
-    assert '📣 example' in (home / 'notices').read_text()
-    check('detached run refuses a duplicate and collects EXIT plus report after notification')
-    assert (root / 'before-exit-notices').read_text() == '1'
-    assert len((home / 'notices').read_text().splitlines()) == 1
-    check('parent report notifies once before exit, including repeated report saves')
+    check('detached run refuses a duplicate and collects EXIT plus report')
 
     # Viewing the records never starts another Codex process.
     before = (root / 'calls.jsonl').read_text()
@@ -231,16 +213,12 @@ sys.exit(3 if (root / 'error').exists() else 0)
     assert '新しい制作は始めない' in json.loads((root / 'calls.jsonl').read_text().splitlines()[-1])['prompt']
     check('missing EXIT needs explicit recovery completion before collection')
 
-    # Notification failure leaves the saved report collectable on the next turn.
+    # The saved decision wait stays collectable on the next turn.
     (root / 'recover-ok').unlink()
-    no_dest = root / 'no-dest.tsv'
-    no_dest.write_text('\n'.join(line for line in (repo / 'core/data/ledger.tsv').read_text().splitlines()
-                                 if not (line.startswith('part\t') and '\tnotify\tconnect\t' in line)) + '\n')
-    env['AIENV_LEDGER'] = str(no_dest)
     invoke('resume','--prompt-file',prompt,'--usage-ref',usage)
-    assert settle()['notification'] == 'unknown'
+    assert settle()['status'] == 'finished'
     assert invoke('collect')['report']['pending'] == ['approval']
-    check('notification failure cannot lose the saved decision wait')
+    check('a later turn keeps the saved decision wait')
 
     # A PID reused by another process must not make an old execution appear live.
     metadata = json.loads((state / 'project.json').read_text())

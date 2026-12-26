@@ -30,7 +30,7 @@ If a case arises on a sub machine where a rule needs fixing, don't fix it there 
 
 v1.1 component split:
 
-The repository is split into 5 **functions** (what a human would choose to take or leave), each with up to 5 **layers** inside it (`data` / `rules` / `executor` / `connect` / `assembly`; `connect` has one subfolder per external provider — Claude Code, Codex, macOS, cmux, CODE27). The **ledger** (`core/data/ledger.tsv`) is the single place that can look up every component's function/layer/provider, every suite's function, and every "calling the human" site; the **move map** (`core/data/moves.tsv`) is the single old-path → new-path record. Both are checked against the real tree on every test run by `core/assembly/ledger-tool.sh check` (see "Component ledger" below).
+The repository is split into 4 **functions** (what a human would choose to take or leave), each with up to 5 **layers** inside it (`data` / `rules` / `executor` / `connect` / `assembly`; `connect` has one subfolder per external provider — Claude Code, Codex). The **ledger** (`core/data/ledger.tsv`) is the single place that can look up every component's function/layer/provider, and every suite's function; the **move map** (`core/data/moves.tsv`) is the single old-path → new-path record. Both are checked against the real tree on every test run by `core/assembly/ledger-tool.sh check` (see "Component ledger" below).
 
 ```
 takumi009-ai-env/
@@ -57,23 +57,16 @@ takumi009-ai-env/
 │       └── codex/                # codex-exec.sh, project-leader.py, AGENTS.md, hooks.json, config.toml template (generated)
 ├── usage/                        # Usage fetch, cache, injection into prompts
 │   ├── executor/                 # usage-fetch.sh, usage-source.sh, usage-inject.sh, usage-block.sh, usage_snapshot.py,
-│   │                             # usage-notify.sh (threshold judgement and notification state; sending goes through the mouth)
 │   ├── connect/
 │   │   ├── claude-code/          # fetch.sh + usage.env (provider declaration)
 │   │   └── codex/                # fetch.sh + usage.env (provider declaration)
 │   └── assembly/                  # install-usage-fetch.sh, the usage-fetch LaunchAgent plist
-├── notify/                        # Calling the human (display is out of scope)
-│   ├── executor/                  # notify.sh (the mouth: takes every call/answer and hands it to the senders the ledger routes it to)
-│   └── connect/                   # one sender (deliver.sh) per destination; which notices it takes = the ledger's "notices" column
-│       ├── macos/                 # deliver.sh (macOS notification)
-│       └── code27/                # deliver.sh (clears the CODE27 call — answers only)
 ├── core/                           # Full install, ledger, drift check, sub-machine update, and provider-independent generic parts
-│   ├── executor/                   # pid-lock.sh, status-file.sh, vault-paths.sh, audit.sh, notice.sh (shared lib every notice goes through),
+│   ├── executor/                   # pid-lock.sh, status-file.sh, vault-paths.sh, audit.sh,
 │   │                                # ngwords-path.sh (resolves the NG-word file default for audit.sh / export-public-vault.sh)
 │   ├── connect/
 │   │   └── claude-code/            # session-start-compose.sh (the SessionStart composer; this is the hook registered as `bootstrap-vault.sh`),
 │   │                                # bash-danger-gate.sh, bash-policy-gate.sh, context-size-warn.sh,
-│   │                                # prompt-answer.sh (detects the human's input and sends the answer; registered as `code27-call-clear.sh`)
 │   ├── assembly/                    # install-main.sh, install-sub.sh, update-sub.sh, check-drift.sh, check-sub-update.sh,
 │   │                                # managed-symlink.sh, settings.json template (generated), ledger-tool.sh
 │   └── data/
@@ -104,11 +97,11 @@ Generation/updating is done by `ai-brain/executor/export-public-vault.sh` (detai
 
 ### Component ledger (`core/data/ledger.tsv`)
 
-Every tracked component (file or folder), every test suite, and every "calling the human" site is looked up through this one TSV file (columns: kind, path, function, layer, provider, key, note, notices, placement). `core/assembly/ledger-tool.sh check` re-derives the real tree (via `git ls-files`), the old→new move map (`core/data/moves.tsv`), and this README's own Structure section, and reports any mismatch as a single line each. The move map records the v1.1 split: parts and suites that existed at v1.1 have a row there, while parts and suites added after v1.1 (e.g. `tests/test-notify.sh`) need only their ledger row and are not added to the move map. The same tool's `lookup <key>` is how one component calls into another function without naming it directly (e.g. "the AI Brain health judge") — a missing key is a planned no-op, a broken ledger or a missing/non-executable target is reported with a fixed `LEDGER: …` line. The 8th column, **notices**, is filled only on Notify's senders (`call.alert`, `call.usage`, `call.ask`, `answer`, comma-separated; a bare `call` takes every call), and `route <notice>` returns the senders for one notice (`<destination><TAB><path>`, in ledger order) — that is how the mouth finds where to deliver without naming any destination. Adding a part or a suite always means adding one row here (FR-14).
+Every tracked component (file or folder), and every test suite is looked up through this one TSV file (columns: kind, path, function, layer, provider, key, note, notices, placement). `core/assembly/ledger-tool.sh check` re-derives the real tree (via `git ls-files`), the old→new move map (`core/data/moves.tsv`), and this README's own Structure section, and reports any mismatch as a single line each. The move map records the v1.1 split: parts and suites that existed at v1.1 have a row there, while parts and suites added after v1.1  need only their ledger row and are not added to the move map. The same tool's `lookup <key>` is how one component calls into another function without naming it directly (e.g. "the AI Brain health judge") — a missing key is a planned no-op, a broken ledger or a missing/non-executable target is reported with a fixed `LEDGER: …` line. The 8th column, **notices**, is filled only on Notify's senders (`call.alert`, `call.usage`, `call.ask`, `answer`, comma-separated; a bare `call` takes every call), and `route <notice>` returns the senders for one notice (`<destination><TAB><path>`, in ledger order) — that is how the mouth finds where to deliver without naming any destination. Adding a part or a suite always means adding one row here (FR-14).
 
 The 9th column, **placement**, says where the installer puts the part: `-` (not placed) or `<how>:<where>` (multiple entries may be separated by whitespace) — how = `link` (a symlink to the part; a folder row links each file under it), `gen` (a generated file with `$HOME` filled in), `run` (run the part, a setup script, which places its own files); where = a live location starting with `$HOME/`. `ledger-tool.sh placement [--all]` lists the placement of the selected functions (`<how><TAB><where><TAB><part><TAB><function>`, in ledger order; `--all` = every function). Machine-role exclusions also apply with `--all`: Codex worker definitions appear only when the existing resolver confirms `main`. The installer, hook registration, the cleanup of unselected functions, and `check-drift.sh` use this same filtered list.
 
-**Selecting functions**: `core/assembly/install-main.sh --select ai-brain,core` places only the named functions (comma-separated, from `ai-brain`, `team`, `usage`, `notify`, `core`; Core is always included) and saves the choice to `~/.config/takumi009-ai-env/components.env` as `AIENV_COMPONENTS=ai-brain,core` (path overridable with `AIENV_COMPONENTS_FILE`). No file = everything; `--select all` goes back to everything by deleting the file. Without `--select` the installer keeps the saved selection; `install-sub.sh --select …` passes it on, and `update-sub.sh` (no arguments) always uses the saved one. Lookups (`lookup`, `route`, `placement`) treat unselected functions' rows as absent. To undo, run the installer again with the previous selection spelled out. The installer never runs `launchctl`: the end of its output lists the LaunchAgent install commands for the selected functions and the unload commands for the unselected ones (each marked if already done).
+**Selecting functions**: `core/assembly/install-main.sh --select ai-brain,core` places only the named functions (comma-separated, from `ai-brain`, `team`, `usage`, `core`; Core is always included) and saves the choice to `~/.config/takumi009-ai-env/components.env` as `AIENV_COMPONENTS=ai-brain,core` (path overridable with `AIENV_COMPONENTS_FILE`). No file = everything; `--select all` goes back to everything by deleting the file. Without `--select` the installer keeps the saved selection; `install-sub.sh --select …` passes it on, and `update-sub.sh` (no arguments) always uses the saved one. Lookups (`lookup`, `route`, `placement`) treat unselected functions' rows as absent. To undo, run the installer again with the previous selection spelled out. The installer never runs `launchctl`: the end of its output lists the LaunchAgent install commands for the selected functions and the unload commands for the unselected ones (each marked if already done).
 
 ### Setup
 
@@ -255,7 +248,7 @@ python3 "$LEADER" resume --state-dir "$STATE" --prompt-file "$REPLY" --usage-ref
 
 `start` launches through `nohup` in a separate session and returns immediately. Its first request stops at the work-list proposal. `resume` keeps the saved conversation, cwd, model, effort and sandbox, and refuses a running parent. Save additional requests in project work and relay them at the next report boundary. Before **every** launch/resume/recovery, the Mac leader checks the existing usage source against the applicable stop point. `--usage-ref` requires a nonempty local record of that check; it does not interpret quota numbers or reselect a model. Human approval, child stop confirmation and read receipts remain the leaders' responsibilities.
 
-At the start of each turn, use `overview` to find pending decisions, finished parents and unconfirmed states, then inspect the necessary project's `status` or `collect`. `collect` requires no live parent process, `EXIT:0`, a nonempty final response and a saved report checkpoint. Nonzero exit, or missing exit with no live runner/wrapper/Codex, means `unconfirmed`; old child records stay last records, never inferred from the parent's log. Before ending its report, the parent executes `report`, which saves the summary and calls the existing `notify.send` with a 📣 title regardless of presence. This command is the parent's notification action: do not call the mouth separately for the same report. Repeated saves in the same run retain the first notification attempt; the exit handler only records the outcome. Delivery failure remains `unknown`; the saved report can still be collected next turn. Notification does not start a Mac-leader turn or prove a human saw the report.
+At the start of each turn, use `overview` to find pending decisions, finished parents and unconfirmed states, then inspect the necessary project's `status` or `collect`. `collect` requires no live parent process, `EXIT:0`, a nonempty final response and a saved report checkpoint. Nonzero exit, or missing exit with no live runner/wrapper/Codex, means `unconfirmed`; old child records stay last records, never inferred from the parent's log. Before ending its report, the parent executes `report`, which saves the summary; the Mac leader learns about it from the records.
 
 `recover --state-dir "$STATE" --prompt-file "$RECOVERY_REQUEST" --usage-ref "$NEW_USAGE_CHECK"` permits **one** recovery attempt, in the saved conversation, after the old processes end. It asks only to inspect every assignee's execution, stopping point, differences and unfinished work, and restore records without new production. Normal resume stays blocked until the parent records `recovery-complete` and exits successfully with a report. A failed attempt stays unconfirmed and returns to the Mac leader; there is no restart daemon.
 
@@ -537,7 +530,7 @@ This runs every `tests/test-*.sh` suite one after another and exits non-zero at 
 
 v1.1 機能の部品化:
 
-repo は人が取る単位＝**機能** 5 つに分かれ、各機能の内側は**層**（`data`／`rules`／`executor`／`connect`／`assembly`。`connect` は提供元（Claude Code・Codex・macOS・cmux・CODE27）ごとに 1 フォルダ）で分かれています。**台帳**（`core/data/ledger.tsv`）が、全部品の機能・層・提供元、全スイートの機能、本人を呼ぶ箇所を引ける唯一の場所で、**移動表**（`core/data/moves.tsv`）が旧パス→新パスの唯一の記録です。両方とも `core/assembly/ledger-tool.sh check` がテスト実行のたびに実フォルダ・この README の構成節と突合します（詳細＝後述「台帳」節）。
+repo は人が取る単位＝**機能** 4 つに分かれ、各機能の内側は**層**（`data`／`rules`／`executor`／`connect`／`assembly`。`connect` は提供元（Claude Code・Codex）ごとに 1 フォルダ）で分かれています。**台帳**（`core/data/ledger.tsv`）が、全部品の機能・層・提供元、全スイートの機能を引ける唯一の場所で、**移動表**（`core/data/moves.tsv`）が旧パス→新パスの唯一の記録です。両方とも `core/assembly/ledger-tool.sh check` がテスト実行のたびに実フォルダ・この README の構成節と突合します（詳細＝後述「台帳」節）。
 
 ```
 takumi009-ai-env/
@@ -565,23 +558,16 @@ takumi009-ai-env/
 │       └── codex/                # codex-exec.sh・project-leader.py・AGENTS.md・hooks.json・config.toml テンプレ（生成）
 ├── usage/                        # 使用率の取得・保存・発言への注入
 │   ├── executor/                 # usage-fetch.sh・usage-source.sh・usage-inject.sh・usage-block.sh・usage_snapshot.py・
-│   │                             # usage-notify.sh（閾値の判定と通知状態の記録。送る段は口へ）
 │   ├── connect/
 │   │   ├── claude-code/          # fetch.sh＋usage.env（提供元の宣言）
 │   │   └── codex/                # fetch.sh＋usage.env（提供元の宣言）
 │   └── assembly/                  # install-usage-fetch.sh・使用率取得 LaunchAgent plist
-├── notify/                        # 本人を呼ぶ（表示は含まない）
-│   ├── executor/                  # notify.sh（口＝呼出・応答を受け、台帳が引く送り手へ渡す）
-│   └── connect/                   # 届け先ごとの送り手（deliver.sh）。受ける知らせ＝台帳の「知らせ」列
-│       ├── macos/                 # deliver.sh（macOS 通知）
-│       └── code27/                # deliver.sh（CODE27 の呼出の消去＝応答だけ）
 ├── core/                           # 全部入りの組立・台帳・ズレ検知・サブ機更新・特定機能に属さない汎用部品
-│   ├── executor/                   # pid-lock.sh・status-file.sh・vault-paths.sh・audit.sh・notice.sh（知らせの共通部品）・
+│   ├── executor/                   # pid-lock.sh・status-file.sh・vault-paths.sh・audit.sh・
 │   │                                # ngwords-path.sh（audit.sh・export-public-vault.sh の NG 語ファイルの既定の解決）
 │   ├── connect/
 │   │   └── claude-code/            # session-start-compose.sh（SessionStart 合成器。`bootstrap-vault.sh` の登録名で動く）・
 │   │                                # bash-danger-gate.sh・bash-policy-gate.sh・context-size-warn.sh・
-│   │                                # prompt-answer.sh（本人の入力の検知→応答。`code27-call-clear.sh` の登録名で動く）
 │   ├── assembly/                    # install-main.sh・install-sub.sh・update-sub.sh・check-drift.sh・check-sub-update.sh・
 │   │                                # managed-symlink.sh・settings.json テンプレ（生成）・ledger-tool.sh
 │   └── data/
@@ -621,11 +607,11 @@ Vault への記録はすべてリーダー自身が行う。
 
 ### 台帳（`core/data/ledger.tsv`）
 
-全部品（ファイル・フォルダ）・全スイート・本人を呼ぶ全箇所は、この TSV 1 本（列＝種類・パス・機能・層・提供元・鍵・備考・知らせ・配置）から引けます。`core/assembly/ledger-tool.sh check` が、実フォルダ（`git ls-files` から導出）・移動表（`core/data/moves.tsv`）・この README の構成節それぞれと突合し、食い違いを 1 件 1 行で報告します。移動表は v1.1 の分割の記録で、v1.1 時点の部品・スイートには行がありますが、v1.1 より後に足した部品・スイート（例＝`tests/test-notify.sh`）は台帳の行だけで、移動表には足しません。同じツールの `lookup <鍵>` が、他機能の部品名を書かずに呼ぶ経路です（例＝「AI Brain のヘルス判定機」）。鍵が無ければ予定された省略、台帳異常・実体異常は固定文 `LEDGER: …` で報告します。8 列目「知らせ」は Notify の送り手の行だけが持ち（`call.alert`・`call.usage`・`call.ask`・`answer` のカンマ区切り。`call` だけなら全ての呼出）、`route <知らせ>` がその知らせの送り手を台帳の行順に返します（`<届け先><TAB><パス>`）＝口は届け先の名前を持たずにこれで引きます。部品・スイートを足すときは、この台帳に 1 行を足します（FR-14）。
+全部品（ファイル・フォルダ）・全スイートは、この TSV 1 本（列＝種類・パス・機能・層・提供元・鍵・備考・知らせ・配置）から引けます。`core/assembly/ledger-tool.sh check` が、実フォルダ（`git ls-files` から導出）・移動表（`core/data/moves.tsv`）・この README の構成節それぞれと突合し、食い違いを 1 件 1 行で報告します。移動表は v1.1 の分割の記録で、v1.1 時点の部品・スイートには行がありますが、v1.1 より後に足した部品・スイートは台帳の行だけで、移動表には足しません。同じツールの `lookup <鍵>` が、他機能の部品名を書かずに呼ぶ経路です（例＝「AI Brain のヘルス判定機」）。鍵が無ければ予定された省略、台帳異常・実体異常は固定文 `LEDGER: …` で報告します。8 列目「知らせ」は Notify の送り手の行だけが持ち（`call.alert`・`call.usage`・`call.ask`・`answer` のカンマ区切り。`call` だけなら全ての呼出）、`route <知らせ>` がその知らせの送り手を台帳の行順に返します（`<届け先><TAB><パス>`）＝口は届け先の名前を持たずにこれで引きます。部品・スイートを足すときは、この台帳に 1 行を足します（FR-14）。
 
 9 列目「配置」は、組立がその部品をどこへ置くか＝`-`（置かない）か `<仕方>:<置き場>`（空白区切りで複数可）。仕方＝`link`（部品への symlink。フォルダの行は配下の各ファイルを同名で）・`gen`（`$HOME` を埋めた生成物）・`run`（部品＝配置手順を実行し、手順が自分で置く）。置き場は `$HOME/` で始まるライブ位置。`ledger-tool.sh placement [--all]` が選択の機能の配置一覧を台帳の行順に返します（`<仕方><TAB><置き場><TAB><実体><TAB><機能>`。`--all`＝全機能）。機役割による除外は `--all` にも適用し、Codex職種定義は既存resolverでmainと確認できたときだけ含めます。組立・フックの登録・選択外の機能の掃除・`check-drift.sh` は同じ絞り込み済み一覧を使います。
 
-**機能の選択**: `core/assembly/install-main.sh --select ai-brain,core` は名指した機能だけを置き（カンマ区切り。`ai-brain`・`team`・`usage`・`notify`・`core` から。Core は常に含む）、選択を `~/.config/takumi009-ai-env/components.env` に `AIENV_COMPONENTS=ai-brain,core` として保存します（パスは `AIENV_COMPONENTS_FILE` で上書き可）。ファイルが無い＝全部入り。`--select all` はファイルを消して全部入りへ戻します。`--select` なしは保存済みの選択のまま。`install-sub.sh --select …` は同じ引数を渡し、`update-sub.sh`（引数なし）は常に保存済みの選択で組み立てます。照会（`lookup`・`route`・`placement`）は選択外の機能の行を無いものとして扱います。戻すときは前の選択を明示して組立を再実行します。組立は `launchctl` を実行しません＝出力の末尾に、選択の機能の常駐の登録コマンドと選択外の機能の常駐の解除コマンドを毎回示します（済みならその旨を添える）。
+**機能の選択**: `core/assembly/install-main.sh --select ai-brain,core` は名指した機能だけを置き（カンマ区切り。`ai-brain`・`team`・`usage`・`core` から。Core は常に含む）、選択を `~/.config/takumi009-ai-env/components.env` に `AIENV_COMPONENTS=ai-brain,core` として保存します（パスは `AIENV_COMPONENTS_FILE` で上書き可）。ファイルが無い＝全部入り。`--select all` はファイルを消して全部入りへ戻します。`--select` なしは保存済みの選択のまま。`install-sub.sh --select …` は同じ引数を渡し、`update-sub.sh`（引数なし）は常に保存済みの選択で組み立てます。照会（`lookup`・`route`・`placement`）は選択外の機能の行を無いものとして扱います。戻すときは前の選択を明示して組立を再実行します。組立は `launchctl` を実行しません＝出力の末尾に、選択の機能の常駐の登録コマンドと選択外の機能の常駐の解除コマンドを毎回示します（済みならその旨を添える）。
 
 ### 導入手順
 
@@ -752,7 +738,7 @@ Claude Code では、発言のたびに `team/connect/claude-code/worklist-remin
 - `init` は案件フォルダ・ノートを確認し、目的と発言参照、候補名・モデル・思考量・選択根拠を保存します。親の既定方針どおり `--sandbox danger-full-access` を明示し、作業場所外の状態記録とProjectsノートへ保存できるようにします。担当範囲は依頼文で指定し、cwdは対象worktreeに絞ります。`start` は `nohup` と別セッションで切り離して返り、初回依頼には一覧案の報告までという境界を付けます。
 - `resume` は同じ会話・作業場所・モデル・思考量・sandboxを維持します。本人の承認と理由は依頼ファイルで同じ親へ渡します。実行中の親には追加投入せず、追加依頼を案件workへ保存して次の報告区切りで渡します。起動・再開・復旧のたび、マックリーダーが既存の使用率を照会して停止点と照合し、確認記録を `--usage-ref` で渡します。CLIはその記録の存在を確認し、枠の数値判定やモデルの選び直しは行いません。
 - ターン冒頭に `overview` で全案件の判断待ち・終了・状態未確認を拾い、必要な案件の `status`・`collect` で詳しく確認します。`collect` は親のプロセス不在・`EXIT:0`・空でない最終報告・保存済みの要約を確認して回収します。通知だけでは回収せず、親の終了から子の停止を推測しません。
-- 親は報告終了前に在席・離席を問わず `report` を実行します。要約を保存してから既存の口 `notify.send` へ📣を渡す処理を、このコマンドにまとめています。同じ報告で口を別途呼ばず、同じ実行での再保存も最初の通知試行を引き継ぎます。終了側は結果の記録だけを行います。通知失敗は `unknown` のまま残り、次のターンに判断待ちと報告を回収できます。口の成功は本人の閲覧確認ではなく、マックリーダーのターンも起動しません。
+- 親は報告終了前に在席・離席を問わず `report` を実行し、要約を保存します。マックリーダーは記録を読んで知ります。
 - 非0終了、またはプロセス不在で終了値が欠けた場合は状態未確認です。旧実行が止まり、枠を再確認した後だけ `recover` で同じ親を **一度だけ** 再開できます。新規制作を始めず、全担当の実行有無・停止位置・差分・書きかけを確認して記録を直す依頼を付けます。親の `recovery-complete` 明示記録と正常終了・報告が揃うまで通常再開はできません。復旧失敗は未確認を保って返し、再試行や常駐再起動は行いません。
 - 任意の端末で `view --watch` を起動すると、登録前は準備中、起動後は最近の実行イベント・終了結果・最新報告を表示します。入力欄は作りません。画面を閉じても親は継続します。親は画面を持たず、cmuxを呼びません。表示間隔は `--interval` または `AIENV_LEADER_VIEW_INTERVAL`（既定5秒）、行数は `--lines` で変えられます。
 

@@ -39,11 +39,7 @@ class Fixture:
         for name in notes:
             (self.prefs / (name + '.md')).write_text('fixture reference', encoding='utf-8')
         # Any cmux operation fails: the parent needs no screen.
-        # The real notify mouth uses this fake osascript; all other destinations are omitted.
         self.executable('cmux', '#!/bin/sh\nexit 9\n')
-        self.executable('osascript', '''#!/bin/sh
-printf '%s\\n' "$*" >> "$ACCEPT_ROOT/notices"
-''')
         self.executable('codex', '''#!/usr/bin/env python3
 import json, os, pathlib, subprocess, sys
 root = pathlib.Path(os.environ['ACCEPT_ROOT'])
@@ -58,22 +54,9 @@ pathlib.Path(sys.argv[sys.argv.index('-o') + 1]).write_text('fixture final respo
 ''')
         self.declaration = root / 'declarations.json'
         self.declaration.write_text(json.dumps({'version':1, 'workspaces':{'fixture-workspace':slug}}))
-        # Use the existing mouth and declaration components, with only a fake destination.
-        # The production ledger has no destinations (2026-11-20), so route call.ask to it here.
-        rows = []
-        for line in (repo / 'core/data/ledger.tsv').read_text().splitlines():
-            row = line.split('\t')
-            if row[0] == 'part' and row[2:4] == ['notify', 'connect']:
-                if row[4] != 'macos':
-                    continue
-                row[7] = 'call.ask'
-            rows.append('\t'.join(row))
-        ledger = root / 'ledger.tsv'
-        ledger.write_text('\n'.join(rows) + '\n')
         self.env = dict(os.environ, HOME=str(root / 'home'),
                         PATH=str(self.bin) + os.pathsep + os.environ['PATH'],
-                        AIENV_LEDGER=str(ledger), AIENV_COMPONENTS_FILE=str(root / 'components.env'),
-                        AIENV_NOTIFY_LOG=str(root / 'notify.tsv'), AIENV_NOTIFY_WAIT_SECS='1',
+                        AIENV_COMPONENTS_FILE=str(root / 'components.env'),
                         AIENV_PREFERENCES_DIR=str(self.prefs), CMUX_TASK_STATE=str(self.declaration),
                         CMUX_TASK_CMUX_BIN=str(self.bin / 'cmux'),
                         ACCEPT_ROOT=str(root), ACCEPT_CLI=str(cli), ACCEPT_STATE=str(self.state),
@@ -254,7 +237,6 @@ def test_a12(f):
         assert collected['report']['pending'] == [f'判断{index}']
         assert collected['report']['written_notes'] == project.checkpoint['written_notes']
         assert all(path.read_bytes() == data for path, data in snapshots[index].items())
-        assert '📣 ' + project.slug in (project.root / 'notices').read_text()
 
 
 def test_a15_prerequisites(f):

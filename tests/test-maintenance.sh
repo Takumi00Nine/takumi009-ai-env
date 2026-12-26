@@ -64,8 +64,7 @@ assert_file_not_exists() {
 
 setup_fake_repo() {
   local repo="$1"
-  mkdir -p "$repo/ai-brain/executor" "$repo/ai-brain/data" "$repo/core/executor" "$repo/core/assembly" "$repo/core/data" \
-    "$repo/notify/executor" "$repo/notify/connect/macos"
+  mkdir -p "$repo/ai-brain/executor" "$repo/ai-brain/data" "$repo/core/executor" "$repo/core/assembly" "$repo/core/data"
   cp "$REPO_ROOT/ai-brain/executor/maintenance.sh" "$repo/ai-brain/executor/maintenance.sh"
   cp "$REPO_ROOT/ai-brain/executor/backup-vault.sh" "$repo/ai-brain/executor/backup-vault.sh"
   cp "$REPO_ROOT/core/executor/pid-lock.sh" "$repo/core/executor/pid-lock.sh"
@@ -73,32 +72,11 @@ setup_fake_repo() {
   cp "$REPO_ROOT/ai-brain/executor/maintenance_run_step.py" "$repo/ai-brain/executor/maintenance_run_step.py"
   chmod +x "$repo/ai-brain/executor/maintenance.sh" "$repo/ai-brain/executor/backup-vault.sh"
 
-  if [ -f "$REPO_ROOT/core/executor/notice.sh" ]; then
-    cp "$REPO_ROOT/core/executor/notice.sh" "$repo/core/executor/notice.sh"
-  fi
   if [ -f "$REPO_ROOT/core/assembly/ledger-tool.sh" ]; then
     cp "$REPO_ROOT/core/assembly/ledger-tool.sh" "$repo/core/assembly/ledger-tool.sh"
     chmod +x "$repo/core/assembly/ledger-tool.sh"
   fi
   cp "$REPO_ROOT/core/executor/vault-paths.sh" "$repo/core/executor/vault-paths.sh"
-  cat > "$repo/notify/executor/notify.sh" <<'FAKEEOF'
-#!/bin/bash
-set -u
-kind="${1:-}"
-case "$kind" in
-  call)
-    title="${3:-}"; body="${4:-}"
-    osascript -e 'on run argv' -e 'display notification (item 1 of argv) with title (item 2 of argv)' -e 'end run' \
-      "$body" "$title" >/dev/null 2>&1
-    exit 0
-    ;;
-  answer) exit 0 ;;
-  *) echo "usage: notify.sh call <区分> <題> <本文> [<音>] | notify.sh answer" >&2; exit 64 ;;
-esac
-FAKEEOF
-  chmod +x "$repo/notify/executor/notify.sh"
-  printf 'part\tnotify/executor/notify.sh\tnotify\texecutor\t-\tnotify.send\tFAKE 口（test-maintenance 専用）\t-\t-\n' \
-    > "$repo/core/data/ledger.tsv"
 
   cat > "$repo/core/assembly/check-drift.sh" <<'FAKEEOF'
 #!/usr/bin/env bash
@@ -130,16 +108,6 @@ PYEOF
   done
 }
 
-setup_fake_osascript() {
-  local bindir="$1"
-  mkdir -p "$bindir"
-  cat > "$bindir/osascript" <<'FAKEEOF'
-#!/usr/bin/env bash
-echo "$@" >> "${FAKE_OSASCRIPT_LOG:-/dev/null}"
-exit 0
-FAKEEOF
-  chmod +x "$bindir/osascript"
-}
 
 setup_test_env() {
   local test_dir="$1"
@@ -147,16 +115,12 @@ setup_test_env() {
   VAULT="$test_dir/vault"
   AIENV_REPO="$test_dir/aienv"
   LOG_ROOT="$test_dir/logs/maintenance"
-  local osascript_dir="$test_dir/bin"
-  OSASCRIPT_LOG="$test_dir/osascript.log"
   EXPORT_CALL_LOG="$test_dir/export-call.log"
   TEST_TMPDIR="$test_dir/tmp"
   mkdir -p "$TEST_TMPDIR"
 
   mkdir -p "$VAULT/Knowledge" "$VAULT/Fragments" "$AIENV_REPO/ai-brain/data/vault-public"
   setup_fake_repo "$REPO"
-  setup_fake_osascript "$osascript_dir"
-  export PATH="$osascript_dir:$PATH"
 
   git -C "$VAULT" init -q -b main
   git -C "$VAULT" config user.email test@example.invalid
@@ -178,7 +142,7 @@ run_maintenance() {
   : "${TIMEOUT_VAULT_INVENTORY:=10}"
   : "${MAINTENANCE_STALE_LOCK_SECONDS:=3600}"
   VAULT="$VAULT" AIENV_REPO="$AIENV_REPO" MAINTENANCE_LOG_ROOT="$LOG_ROOT" TMPDIR="$TEST_TMPDIR" \
-    FAKE_OSASCRIPT_LOG="$OSASCRIPT_LOG" FAKE_EXPORT_CALL_LOG="$EXPORT_CALL_LOG" \
+    FAKE_EXPORT_CALL_LOG="$EXPORT_CALL_LOG" \
     TIMEOUT_BACKUP_VAULT="$TIMEOUT_BACKUP_VAULT" TIMEOUT_EXPORT_PUBLIC_VAULT="$TIMEOUT_EXPORT_PUBLIC_VAULT" \
     TIMEOUT_CHECK_DRIFT="$TIMEOUT_CHECK_DRIFT" \
     TIMEOUT_VAULT_INVENTORY="$TIMEOUT_VAULT_INVENTORY" \
@@ -200,7 +164,6 @@ assert_eq "全 Phase が終了 0" 0 "$rc"
 RUN_DIR="$(latest_run_dir)"
 assert_file_exists "検出器まで到達" "$RUN_DIR/inventory.json"
 assert_eq "実行と完了の記録が同じ ID で正常終了" true "$(jq '.run.status == "completed" and .completed.run_id == .run.run_id and .completed.fully_ok and (.last_success_at != null)' "$LOG_ROOT/last-run.json")"
-assert_file_not_exists "正常時に異常通知しない" "$OSASCRIPT_LOG"
 assert_contains "Fragments に週次サマリ" "$(find "$VAULT/Fragments" -name '20*.md' -exec cat {} \;)" '定常メンテ(週次)'
 assert_eq "候補件数・起点・締め日時の新規出力を作らない" true "$(jq 'has("fragments_candidates") == false and has("fragments_since") == false and has("fragments_reviewed_at") == false' "$LOG_ROOT/last-run.json")"
 assert_file_not_exists "候補検出工程を起動しない" "$RUN_DIR/fragments.json"

@@ -627,8 +627,7 @@ def observe(state, project, *, latest=None, rows=None):
     result.update(status=status, run=project["run"], mode=run["mode"], pids=[pid for pid, _ in processes],
                   exit=code, out=str(out), log=str(log), report=report,
                   events=run["out"] + ".events.jsonl",
-                  thread_id=effective_parent_thread(state, project, run), recovery_attempted=project["recovery_attempted"],
-                  notification=(report or {}).get("notification", run.get("notification", "unknown")))
+                  thread_id=effective_parent_thread(state, project, run), recovery_attempted=project["recovery_attempted"])
     # Never convert a parent's EXIT into a child's stopped/completed state.
     if status == "unconfirmed" or (run["mode"] == "recover" and not project.get("recovery_complete")):
         result["worker_records_status"] = "unconfirmed"
@@ -672,9 +671,8 @@ def launch(state, project, args):
              f"目的・ゴール: {project['goal']}\n本人指定の参照: {project['source']}\n"
              f"担当表: {state / 'assignments.tsv'}\n状態履歴: {state / 'events.jsonl'}\n"
              f"報告を終える前に要約・判断待ち・終了理由・読了文書・書いたノート一覧を保存する。\n"
-             f"保存・📣通知コマンド（プレースホルダーを実ファイルに置換）: {report_command}\n"
-             "この report コマンドが親による既存の口への通知を兼ねる。在席・離席を問わず報告終了前に実行し、"
-             "同じ報告で通知口を別途呼ばない。\n")
+             f"保存コマンド（プレースホルダーを実ファイルに置換）: {report_command}\n"
+             "在席・離席を問わず報告終了前に実行する。\n")
     if args.command == "start":
         intro += "初回は作業一覧・見積り・停止点・体制の報告まで。本人承認前の実作業・ワーカー起動には進まない。\n"
     if args.command == "recover":
@@ -689,7 +687,7 @@ def launch(state, project, args):
     (run_dir / "prompt.md").write_text(intro + "\n" + prompt, encoding="utf-8")
     run = {"version": VERSION, "mode": args.command, "started_at": now(),
            "thread_id": status.get("thread_id", ""), "usage_ref": str(usage),
-           "out": str(run_dir / "final.md"), "notification": "unknown"}
+           "out": str(run_dir / "final.md")}
     save(run_dir / "run.json", run)
     project.update(run=run_id, sequence=int(run_id), thread_id=run["thread_id"])
     save(state / "project.json", project)
@@ -727,10 +725,6 @@ def run_parent(state, project, run_id):
     project = read_json(state / "project.json")
     project["thread_id"] = run["thread_id"]
     save(state / "project.json", project)
-    report_file = directory / "report.json"
-    report = read_json(report_file) if report_file.exists() else {}
-    # The parent already notified through report before exiting. Only retain its outcome.
-    run["notification"] = report.get("notification", "unknown")
     save(directory / "run.json", run)
 
 
@@ -859,25 +853,12 @@ def record(state, project, args):
                 raise ValueError("unknown worker_refs assignment")
         directory = state / "runs" / project["run"]
         report_file = directory / "report.json"
-        previous = read_json(report_file) if report_file.exists() else {}
-        data.update(version=VERSION, recorded_at=now(), notification_attempted=True,
-                    notification=previous.get("notification", "unknown"))
-        # Save summary/decision waits before the parent's single notification attempt.
+        data.update(version=VERSION, recorded_at=now())
         save(report_file, data)
-        if not previous.get("notification_attempted"):
-            run = read_json(directory / "run.json")
-            try:
-                result = subprocess.run([lookup("notify.send"), "call", "ask", f"📣 {project['project']}",
-                                         f"{data['reason']}\n報告先: {run['out']}"],
-                                        stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-                data["notification"] = "sent" if result.returncode == 0 else "unknown"
-            except (OSError, ValueError):
-                data["notification"] = "unknown"
-            save(report_file, data)
     else:
         required(data, ("actor", "event", "worker", "execution", "work", "ref"))
         if data["actor"] != "parent":
-            raise ValueError("the parent records operation results and worker notifications")
+            raise ValueError("the parent records operation results and worker events")
         if data["execution"] not in ("running", "ended", "unknown") or data["work"] not in WORK_STATES:
             raise ValueError("invalid execution/work state")
         if data["event"] in WORKER_EVENTS:

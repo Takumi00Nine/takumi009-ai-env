@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
-# 台帳ツール（Core 組立）＝台帳と実体の突合（FR-14）・照会 2 つ（鍵→部品パス・知らせ→送り手）・
+# 台帳ツール（Core 組立）＝台帳と実体の突合（FR-14）・照会（鍵→部品パス）・
 # 配置の導出・選択（置く機能）の読み書き。
 # 正本＝docs/v1.1-components 設計 §3・§5.6・§10・§11、docs/v1.2-notify-install 設計 §2.1・§2.4・§3.1〜§3.3。
-# 口の契約＝tests/test-ledger.sh・tests/test-notify.sh 冒頭。
+# 口の契約＝tests/test-ledger.sh冒頭。
 #
 # 使い方:
 #   ledger-tool.sh check         検査 ①〜⑧ と配置の検査を全部行う。合格＝無出力・exit 0。
@@ -12,10 +12,6 @@
 #   ledger-tool.sh lookup <鍵>   鍵→「<repo ルート>/<パス>」を台帳の行順に 1 行ずつ。
 #                                data層は読取可能性、それ以外は実行可能性を確認。
 #                                exit 0 あり／1 鍵なし（stderr なし）／2 台帳異常／3 実体異常（2・3 は stderr に固定文 1 行）
-#   ledger-tool.sh route <知らせ>  知らせ（例＝call.ask・answer）→「<届け先><TAB><repo ルート>/<パス>」を台帳の行順に。
-#                                対象＝8 列目「知らせ」に、その知らせか種別だけ（call は call.* 全部）を持つ part 行。
-#                                実体の無い・実行可能でない行は 1 行ずつ stderr に固定文（LEDGER: part …）を出して除く。
-#                                exit 0 あり／1 該当なし／2 台帳異常／3 該当が全件実体異常
 #   ledger-tool.sh placement [--all]  配置の一覧＝「<仕方><TAB><置き場><TAB><実体の絶対パス><TAB><機能>」を台帳の行順に
 #                                （フォルダ単位の行は直下の各ファイルへ同名で展開・置き場の `$HOME` は展開）。
 #                                --all＝選択を読まず全機能。機役割による配置対象の除外は --all でも適用する。
@@ -29,7 +25,7 @@
 #                                in／out＝その行の機能が選択に入るか
 #   ledger-tool.sh live-set      ⑦ が突合する対象＝全部入りの組立が生成した settings.json の全フックの command と、
 #                                配置された LaunchAgent の起動対象（一時 HOME は `$HOME` と書く）
-# 選択＝lookup・route・placement・residents は選択の外の機能の行を無いものとして扱う（Core は常に含む）。
+# 選択＝lookup・placement・residents は選択の外の機能の行を無いものとして扱う（Core は常に含む）。
 #   選択のファイル＝末尾改行を除きちょうど 1 行 `AIENV_COMPONENTS=<機能名,…>`（source せず値だけ読む）。
 #   ファイルが無い＝全部入り。余分な行・別キー・重複キー・キー無し・語彙外・読めない＝台帳異常（2・固定文 `LEDGER: ledger …`）＝静かに全部入りへ戻さない。
 # 上書き口: AIENV_LEDGER＝台帳のパス・AIENV_MOVES＝移動表のパス（既定＝repo ルートの core/data/ 配下）・
@@ -48,12 +44,11 @@ LEDGER_REL="core/data/ledger.tsv"
 MOVES_REL="core/data/moves.tsv"
 LEDGER="${AIENV_LEDGER:-$ROOT/$LEDGER_REL}"
 MOVES="${AIENV_MOVES:-$ROOT/$MOVES_REL}"
-FUNCTIONS="ai-brain team usage notify core"   # 機能の語彙
+FUNCTIONS="ai-brain team usage core"   # 機能の語彙
 LAYERS="data rules executor connect assembly"      # 層の語彙
-ROW_KINDS="part suite notify"                      # 台帳の種類列
+ROW_KINDS="part suite"                            # 台帳の種類列
 LEDGER_COLS=9                                      # 台帳の列数（コメント・空行以外はちょうどこの数。補完しない）
 NAME_RE='^[a-z][a-z0-9-]*$'                        # フォルダ名・提供元名の構文
-NOTICES="call call.alert call.usage call.ask answer"  # 「知らせ」列の語彙＝種別（呼出 call・応答 answer）か 呼出.区分
 MSG_HEAD="LEDGER:"                                 # 照会の固定文の先頭語（種別語＝ledger／part）
 RC_FOUND=0; RC_NO_KEY=1; RC_LEDGER_BAD=2; RC_PART_BAD=3; RC_USAGE=64
 CHECK_FAIL_RC=1
@@ -149,9 +144,9 @@ select_cmd() {
   return 1
 }
 
-# ---------------------------------------------------------------- 照会（lookup・route）・導出（placement・residents）
-# ledger_scan <key|route|place|resident> <鍵|知らせ|-> <選択（SEL・空＝全部入り）> — 台帳の形式を検証し、
-# 選択に入る機能の当たった part 行を行順に出す＝key「HIT<TAB><提供元><TAB><パス><TAB><層>」・routeは層なし／
+# ---------------------------------------------------------------- 照会（lookup）・導出（placement・residents）
+# ledger_scan <key|place|resident> <鍵|-> <選択（SEL・空＝全部入り）> — 台帳の形式を検証し、
+# 選択に入る機能の当たった part 行を行順に出す＝key「HIT<TAB><提供元><TAB><パス><TAB><層>」／
 # place「HIT<TAB><配置><TAB><パス><TAB><機能>」／resident「HIT<TAB><install|plist><TAB><パス><TAB><機能>」
 # （resident は選択で絞らない）。形式不正は「BAD<TAB><原因>」1 行。台帳を読めなければ固定文を stderr に出して RC_LEDGER_BAD。
 ledger_scan() {
@@ -160,7 +155,7 @@ ledger_scan() {
     return "$RC_LEDGER_BAD"
   fi
   # 台帳の形式検証（check と同じ語彙＝$FUNCTIONS/$LAYERS/$ROW_KINDS を使う。種類・列数・
-  # part の機能/層・suite の機能語彙・notify の機能・「配置」列の形＝check が行う判定と同じ）。
+  # part の機能/層・suite の機能語彙・「配置」列の形＝check が行う判定と同じ）。
   awk -F'\t' -v mode="$1" -v q="$2" -v sel="$3" -v cols="$LEDGER_COLS" -v kinds=" $ROW_KINDS " -v fns=" $FUNCTIONS " \
       -v lys=" $LAYERS " -v agent_re="$LIVE_AGENT_KEY_RE" '
     /^#/ || /^[[:space:]]*$/ { next }
@@ -170,8 +165,6 @@ ledger_scan() {
       printf "BAD\t%d 行目の機能か層が語彙外\n", NR; exit }
     $1 == "suite" && index(fns, " " $3 " ") == 0 {
       printf "BAD\t%d 行目の機能が語彙外\n", NR; exit }
-    $1 == "notify" && $3 != "notify" {
-      printf "BAD\t%d 行目の機能が notify でない\n", NR; exit }
     # 「配置」＝`-` か <link|gen|run>:$HOME/… の空白区切り（設計 §3.2・§4）
     $9 != "-" {
       np = split($9, places, " ")
@@ -192,14 +185,10 @@ ledger_scan() {
       for (p = 1; p <= np; p++) print "HIT\t" places[p] "\t" $2 "\t" $3
       next
     }
-    mode == "route" {
-      n = split($8, v, ",")
-      for (i = 1; i <= n; i++) if (v[i] == q || index(q, v[i] ".") == 1) { print "HIT\t" $5 "\t" $2; break }
-    }
   ' "$LEDGER"
 }
 
-# scan_ok <key|route|place|resident> <鍵|知らせ|-> <選択> — ledger_scan を走らせ、当たった行を SCAN に入れる。
+# scan_ok <key|place|resident> <鍵|-> <選択> — ledger_scan を走らせ、当たった行を SCAN に入れる。
 # 台帳異常なら固定文を stderr に出して RC_LEDGER_BAD。
 scan_ok() {
   local bad rc
@@ -267,7 +256,7 @@ $SCAN
 EOF
 }
 
-# part_ok <鍵|知らせ> <パス> [層] — dataの鍵は読取可能、それ以外は実行可能な実体を返す。
+# part_ok <鍵> <パス> [層] — dataの鍵は読取可能、それ以外は実行可能な実体を返す。
 part_ok() {
   local p="$ROOT/$2"
   if [ ! -e "$p" ]; then
@@ -282,23 +271,18 @@ part_ok() {
   fi
 }
 
-# query <key|route> <鍵|知らせ> — 照会 2 つの共通の流れ（選択の外の機能の行は無いものとして扱う）。
-# key は 1 行でも実体異常なら 3、route は実体異常の行だけを除き、全件が除かれたら 3。
+# query <鍵> — 照会（選択の外の機能の行は無いものとして扱う）。1 行でも実体異常なら 3。
 query() {
-  local mode="$1" q="$2" hits="" tag prov val layer
+  local q="$1" hits="" tag prov val layer
   read_selection || return "$RC_LEDGER_BAD"
-  scan_ok "$mode" "$q" "$SEL" || return $?
+  scan_ok key "$q" "$SEL" || return $?
   [ -n "$SCAN" ] || return "$RC_NO_KEY"
   while IFS=$'\t' read -r tag prov val layer; do
-    if part_ok "$q" "$val" "$layer"; then
-      if [ "$mode" = "key" ]; then hits="$hits$ROOT/$val"$'\n'; else hits="$hits$prov	$ROOT/$val"$'\n'; fi
-    elif [ "$mode" = "key" ]; then
-      return "$RC_PART_BAD"
-    fi
+    part_ok "$q" "$val" "$layer" || return "$RC_PART_BAD"
+    hits="$hits$ROOT/$val"$'\n'
   done <<EOF
 $SCAN
 EOF
-  [ -n "$hits" ] || return "$RC_PART_BAD"
   printf '%s' "$hits"
   return "$RC_FOUND"
 }
@@ -342,7 +326,6 @@ E = os.environ
 ROOT = E["LT_ROOT"]
 FUNCS = E["LT_FUNCTIONS"].split()
 LAYERS = E["LT_LAYERS"].split()
-NOTICES = E["LT_NOTICES"].split()
 LEDGER_COLS = int(E["LT_LEDGER_COLS"])
 KINDS = E["LT_ROW_KINDS"].split()
 NAME_RE = re.compile(E["LT_NAME_RE"])
@@ -410,11 +393,6 @@ def code_lines(p):
 class Row:
     def __init__(self, n, c):
         self.n, self.kind, self.path, self.func, self.layer, self.prov, self.key = n, *c[:6]
-        self.notice = c[7].strip() or "-"   # 8 列目「知らせ」
-
-def notice_ok(v):
-    # 「知らせ」の値＝語彙（種別か 呼出.区分）のカンマ区切り。
-    return all(t in NOTICES for t in v.split(","))
 
 def load_moves(path):
     rows = []
@@ -447,7 +425,6 @@ def check_static(ledger, moves):
             rows.append(Row(n, c))
     parts_rows = [r for r in rows if r.kind == "part"]
     suite_rows = [r for r in rows if r.kind == "suite"]
-    notify_rows = [r for r in rows if r.kind == "notify"]
     forwards = {r["old"].rstrip("/") for r in mrows if r["mark"] not in NO_MARK and r["old"] not in ("", "-")}
     files = git_files()
     fileset = set(files)
@@ -492,20 +469,8 @@ def check_static(ledger, moves):
             access = os.R_OK if r.layer == "data" else os.X_OK
             if exists and (p.endswith("/") or not os.access(full(p), access)):
                 why.append("鍵 %s の実体が%sでない" % (r.key, "読取可能" if r.layer == "data" else "実行可能"))
-        if r.notice != "-":
-            if not notice_ok(r.notice):
-                why.append("知らせ %s が語彙外" % r.notice)
-            if not (r.func == "notify" and r.layer == "connect"):
-                why.append("知らせを持つのは Notify の接続の部品だけ")
-            elif p.endswith("/") or not os.access(full(p), os.X_OK):
-                why.append("知らせを持つ部品が実行可能でない")
         if why:
             rep("part", p, "・".join(why))
-    # 口＝Notify の実行器の部品はちょうど 1 行で鍵を持つ（Notify が置かれているときだけ＝FR-8）。
-    mouth = [r for r in parts_rows if r.func == "notify" and r.layer == "executor"]
-    if any(r.func == "notify" for r in parts_rows) and (len(mouth) != 1 or mouth[0].key == "-"):
-        rep("part", "notify/executor/", "口（鍵を持つ Notify の実行器の部品）が %d 行（ちょうど 1 行であること）"
-            % sum(1 for r in mouth if r.key != "-"))
     by_key = defaultdict(list)
     for r in parts_rows:
         if r.key != "-":
@@ -514,22 +479,6 @@ def check_static(ledger, moves):
         if len(rs) > 1 and not (all(r.layer == "connect" for r in rs) and len({r.func for r in rs}) == 1):
             for r in rs:
                 rep("part", r.path, "鍵 %s が複数行（同じ機能の接続行だけが共有できる）" % k)
-    for r in notify_rows:
-        why = []
-        if r.func != "notify":
-            why.append("Notify 所在の機能が notify でない")
-        if r.path.startswith("Vault:"):
-            if r.prov != "-":
-                why.append("発する側（Vault の規則ノート）の提供元は - であること（%s）" % r.prov)
-        elif r.prov == "-" and any(part.path == r.path for part in parts_rows):
-            pass  # 登録済みの呼出元部品。下流の取次と区別する。
-        elif not NAME_RE.match(r.prov):
-            why.append("下流の取次の届け先 %s が構文外" % r.prov)
-        if not r.path.startswith(("Vault:", "~/", "/")) and not os.path.isfile(full(r.path)):
-            why.append("実在しない")
-        if why:
-            rep("part", r.path, "・".join(why))
-
     # ② スイートに機能 1 つ
     for f in files:
         if SUITE_RE.match(f):
@@ -794,7 +743,7 @@ PY
 py() {
   LT_ROOT="$ROOT" LT_FUNCTIONS="$FUNCTIONS" LT_LAYERS="$LAYERS" LT_ROW_KINDS="$ROW_KINDS" LT_NAME_RE="$NAME_RE" \
   LT_REPO_HOME_REL="$REPO_HOME_REL" LT_LEDGER_REL="$LEDGER_REL" LT_SETTINGS_TPL_REL="$SETTINGS_TPL_REL" LT_MSG_HEAD="$MSG_HEAD" \
-  LT_CODEX_HOOKS_REL="$CODEX_HOOKS_REL" LT_NOTICES="$NOTICES" LT_LEDGER_COLS="$LEDGER_COLS" python3 -c "$PY_CODE" "$@"
+  LT_CODEX_HOOKS_REL="$CODEX_HOOKS_REL" LT_LEDGER_COLS="$LEDGER_COLS" python3 -c "$PY_CODE" "$@"
 }
 
 WORK=""
@@ -804,10 +753,7 @@ trap cleanup EXIT
 case "${1:-}" in
   lookup)
     [ $# -eq 2 ] || { usage; exit "$RC_USAGE"; }
-    query key "$2"; exit $? ;;
-  route)
-    [ $# -eq 2 ] || { usage; exit "$RC_USAGE"; }
-    query route "$2"; exit $? ;;
+    query "$2"; exit $? ;;
   placement)
     case "$#:${2:-}" in 1:|2:--all) ;; *) usage; exit "$RC_USAGE" ;; esac
     placement "${2:-}"; exit $? ;;
