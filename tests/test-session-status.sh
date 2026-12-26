@@ -36,12 +36,12 @@ SHARED_MODELS_CONF="$STATUS_HOME/models.conf"
 cat > "$SHARED_MODELS_CONF" <<'EOF'
 [t-opus-high]
 provider=anthropic-api
-model=claude-opus-5-5
+model=claude-opus-5-6
 effort=high
 
 [t-sonnet-high]
 provider=anthropic-api
-model=claude-sonnet-5-5
+model=claude-sonnet-5-6
 
 [codex-review]
 provider=external

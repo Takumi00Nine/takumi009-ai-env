@@ -295,7 +295,7 @@ def test_team_mode_prompt(f):
         'team_mode: configured value=lean\nno_read_paths: unavailable\n'
         'machine_role: configured value=main\nrole.leader: configured model=fixture-leader\n---\n')
     models = f.root / 'models.conf'
-    models.write_text('[fixture-leader]\nprovider=anthropic-api\nmodel=claude-sonnet-5-5\neffort=high\n')
+    models.write_text('[fixture-leader]\nprovider=anthropic-api\nmodel=claude-sonnet-5-6\neffort=high\n')
     f.env.update(AIENV_LOCAL_PROFILE_PATH=str(profile), AIENV_MODEL_DEFS_FILE=str(models))
     resolved = subprocess.run([sys.executable, str(repo / 'team/executor/profile_resolve.py'),
         'resolve', str(profile)], env=f.env, capture_output=True, text=True, timeout=15)

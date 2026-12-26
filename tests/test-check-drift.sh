@@ -311,7 +311,7 @@ write_model_defs() {
   cat > "$dest" <<'EOF'
 [t-sonnet-high]
 provider=anthropic-api
-model=claude-sonnet-5-5
+model=claude-sonnet-5-6
 
 [fable-1m-high]
 provider=anthropic-api

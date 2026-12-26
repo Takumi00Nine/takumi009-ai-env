@@ -78,7 +78,7 @@ class Fixture:
             'model=fixture-model\neffort=high\n\n'
             '[fixture-other]\nprovider=external\nexecution=external-cli\n'
             'model=fixture-other-model\neffort=low\n\n'
-            '[fixture-claude]\nprovider=anthropic-api\nmodel=claude-sonnet-5-5\neffort=high\n')
+            '[fixture-claude]\nprovider=anthropic-api\nmodel=claude-sonnet-5-6\neffort=high\n')
         for name in required_notes:
             (self.prefs / (name + '.md')).write_text('fixture reference: ' + name + '\n')
         (self.agents / (role + '.md')).write_text('---\nname: test-writer\n---\n')

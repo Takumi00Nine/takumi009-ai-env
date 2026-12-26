@@ -37,7 +37,7 @@ class RecallFlow(unittest.TestCase):
                         TMPDIR=str(self.home), CMUX_CODEX_HOOKS_DISABLED='1')
         profile = self.home / '.config/takumi009-ai-env'
         profile.mkdir(parents=True)
-        (profile / 'models.conf').write_text('[test]\nprovider=anthropic-api\nmodel=claude-sonnet-5-5\n')
+        (profile / 'models.conf').write_text('[test]\nprovider=anthropic-api\nmodel=claude-sonnet-5-6\n')
         (profile / 'profile.md').write_text('''---
 schema_version: 8
 profile_slug: recall-test

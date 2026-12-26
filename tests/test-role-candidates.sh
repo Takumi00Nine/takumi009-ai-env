@@ -46,12 +46,12 @@ EOF
 cat > "$BASE/models.conf" <<'EOF'
 [t-opus-high]
 provider=anthropic-api
-model=claude-opus-5-5
+model=claude-opus-5-6
 effort=high
 
 [sonnet-noeffort]
 provider=anthropic-api
-model=claude-sonnet-5-5
+model=claude-sonnet-5-6
 
 [codex-high]
 provider=external

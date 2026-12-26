@@ -76,12 +76,12 @@ EOF
   cat > "$MODELS_CONF" <<'EOF'
 [t-sonnet-high]
 provider=anthropic-api
-model=claude-sonnet-5-5
+model=claude-sonnet-5-6
 effort=high
 
 [sonnet-noeffort]
 provider=anthropic-api
-model=claude-sonnet-5-5
+model=claude-sonnet-5-6
 
 EOF
 

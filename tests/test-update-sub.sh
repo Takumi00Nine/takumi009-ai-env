@@ -97,7 +97,7 @@ make_sub_profile() {
   cat > "$home/.config/takumi009-ai-env/models.conf" <<'EOF'
 [t-sonnet-high]
 provider=anthropic-api
-model=claude-sonnet-5-5
+model=claude-sonnet-5-6
 EOF
   cat > "$home/.config/takumi009-ai-env/profile.md" <<EOF
 ---

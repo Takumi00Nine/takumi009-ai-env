@@ -44,12 +44,12 @@ cat > "$BASE/models.conf" <<'EOF'
 # モデル定義（実体＝機ごとのローカル。config/models.conf.sampleのコピー）
 [t-opus-high]
 provider=anthropic-api
-model=claude-opus-5-5
+model=claude-opus-5-6
 effort=high
 
 [sonnet-noeffort]
 provider=anthropic-api
-model=claude-sonnet-5-5
+model=claude-sonnet-5-6
 
 [codex-high]
 provider=external
@@ -62,13 +62,13 @@ EOF
 cat > "$BASE/agents/implementer.md" <<'EOF'
 ---
 name: implementer
-model: claude-sonnet-5-5
+model: claude-sonnet-5-6
 ---
 EOF
 cat > "$BASE/agents/verifier.md" <<'EOF'
 ---
 name: verifier
-model: claude-opus-5-5
+model: claude-opus-5-6
 ---
 EOF
 export AIENV_MODEL_DEFS_FILE="$BASE/models.conf"
