@@ -230,7 +230,7 @@ Project leaders and workers get the full text for their own role in the same way
 
 To change the mode of the current conversation, run `python3 team/executor/session_mode.py switch <solo|lean|team>`. It records the mode for that conversation only (`~/.claude/logs/session-mode/`) and prints the rules of the new mode. A new conversation starts with `team_mode` from the local profile.
 
-On every message in Claude Code, `team/connect/claude-code/worklist-remind.sh` also hands the AI what is left on the conversation's work list (`~/.claude/logs/worklist/<session>.md`), so it does not mistake one finished task for the end of the work. Items under `## 全部終わってから` (such as a push) are raised only after everything above them is done.
+On every message in Claude Code, `team/connect/claude-code/worklist-remind.sh` also hands the AI what is left on the conversation's work list (`~/.claude/logs/worklist/<session>.md`), so it does not mistake one finished task for the end of the work. Items under `## 全部終わってから` (such as a push) are raised only after everything above them is done. Once everything is done, the next message moves the list to `done/`, so the next task starts a fresh list; lists older than `AIENV_WORKLIST_KEEP_DAYS` (30 days by default) are deleted.
 
 ### Detached project leaders (stage 1, main machine)
 
@@ -753,7 +753,7 @@ cmux Dock の「Project」／「Task」枠の詳細＝Vault の `Decisions/2026-
 
 今の会話のモードを変えるときは `python3 team/executor/session_mode.py switch <solo|lean|team>` を実行します。その会話の分だけを記録し（`~/.claude/logs/session-mode/`）、切り替え先の決まりを表示します。新しい会話は、配役表の `team_mode` で始まります。
 
-Claude Code では、発言のたびに `team/connect/claude-code/worklist-remind.sh` が、その会話の作業一覧（`~/.claude/logs/worklist/<会話の番号>.md`）の残りも AI に渡します。作業を1つ終えただけで全体の区切りと取り違えないようにするためです。`## 全部終わってから` の下に書いたこと（push など）は、上が全部終わってから本人に頼みます。
+Claude Code では、発言のたびに `team/connect/claude-code/worklist-remind.sh` が、その会話の作業一覧（`~/.claude/logs/worklist/<会話の番号>.md`）の残りも AI に渡します。作業を1つ終えただけで全体の区切りと取り違えないようにするためです。`## 全部終わってから` の下に書いたこと（push など）は、上が全部終わってから本人に頼みます。全部終わった一覧は、次の発言のときに `done/` へ移り、次の作業は新しい一覧で始まります。`AIENV_WORKLIST_KEEP_DAYS`（既定30日）より古い一覧は消えます。
 
 ### 切り離したプロジェクトリーダー（段階1・メイン機）
 
