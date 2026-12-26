@@ -1037,13 +1037,25 @@ def overview_issue(result, code, ref, message):
     result["issues"].append(dict(code=code, ref=str(ref) if ref is not None else None, message=str(message)))
 
 
+def note_fields(path, *keys):
+    """Read scalar frontmatter values; the first occurrence of each key wins."""
+    lines = path.read_text(encoding="utf-8").splitlines()
+    if not lines or lines[0] != "---" or "---" not in lines[1:]:
+        raise ValueError("note has no closed frontmatter")
+    block = lines[1:lines.index("---", 1)]
+    values = []
+    for key in keys:
+        raw = next((line[len(key) + 1:].strip() for line in block if line.startswith(key + ":")), "")
+        if len(raw) > 1 and raw[0] == raw[-1] and raw[0] in "\"'":
+            raw = raw[1:-1]
+        values.append(raw)
+    return values
+
+
 def overview_note(path, result):
-    # Use the Dock's frontmatter/Tasks reader, without its filtering or health frame.
     try:
-        fields = subprocess.run([lookup("dock.next-model"), "--read-note", str(path)],
-                                capture_output=True, text=True, check=True).stdout.split("\0")
-        project, status, next_action = fields[:3]
-    except (OSError, ValueError, subprocess.SubprocessError) as error:
+        project, status, next_action = note_fields(path, "project", "status", "next")
+    except (OSError, ValueError) as error:
         result["connection"] = "unconfirmed"
         overview_issue(result, "record-error", path, error)
         return None

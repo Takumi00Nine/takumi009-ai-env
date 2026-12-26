@@ -2,7 +2,7 @@
 
 所有＝実装 B（設計 §10.1・V-17）。判定機 `ai-brain/executor/health_judge.py` の入力 4 本＋判定時刻を
 1 ディレクトリに置く。`tests/test-health-judge.sh`（判定機 1 本で 23 本を閉じる）・
-`tests/test-bootstrap-vault.sh`・`tests/test-cmux-next-model.sh`（判定機の写しであることを検査）が読む。
+`tests/test-bootstrap-vault.sh`が読む。
 
 ## 構成規則（設計 §10.1）
 

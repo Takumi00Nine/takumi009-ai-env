@@ -140,9 +140,7 @@ role.leader: configured model=test
     def invoke_reader(self, reader):
         now = (dt.datetime.now(dt.timezone.utc) + dt.timedelta(seconds=10)).isoformat()
         extra = dict(HEALTH_JUDGE_NOW=now)
-        if reader == 'dock':
-            cmd = ['bash', str(repo / 'dock/executor/cmux-next-model.sh'), '--frame']
-        elif reader == 'claude':
+        if reader == 'claude':
             cmd = ['bash', str(repo / 'ai-brain/executor/bootstrap-vault.sh'), '--slots']
         elif reader == 'codex':
             cmd = ['bash', str(repo / 'team/connect/codex/session-start-read.sh')]
@@ -252,7 +250,7 @@ role.leader: configured model=test
         (old / 'vault-inventory/latest.json').write_text(json.dumps({'actionable': 1, 'items': [
             {'kind': 'missing_aliases', 'target': 'old', 'detail': 'obsolete'}]}))
         past = dt.datetime.now(dt.timezone.utc) - dt.timedelta(days=9)
-        for reader in ('dock', 'claude', 'codex', 'drift'):
+        for reader in ('claude', 'codex', 'drift'):
             output = self.invoke_reader(reader)
             if reader == 'codex':
                 self.assertIn('claude=未観測', output)
@@ -267,9 +265,9 @@ role.leader: configured model=test
             for event in ('expected', 'started', 'completed'):
                 self.seed('claude', event, past + dt.timedelta(days=day),
                           f'healthy-{day}' if event != 'expected' else None)
-        for reader in ('dock', 'claude', 'codex', 'drift'):
+        for reader in ('claude', 'codex', 'drift'):
             self.seed('codex', 'expected', dt.datetime.now(dt.timezone.utc) - dt.timedelta(seconds=5))
-            if reader == 'dock':
+            if reader == 'claude':
                 self.run_cmd([str(self.hook), '--leader', 'codex', '--manual'], '手動だけ成功')
             self.invoke_reader(reader)
             states = json.loads(self.state.read_text())['sessions']

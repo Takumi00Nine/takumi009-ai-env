@@ -141,19 +141,6 @@ FAKEEOF
   chmod +x "$bindir/osascript"
 }
 
-setup_fake_prune_cmd() {
-  local path="$1"
-  cat > "$path" <<'FAKEEOF'
-#!/usr/bin/env bash
-echo "called $*" >> "${FAKE_PRUNE_CALL_LOG:-/dev/null}"
-if [[ "${1:-}" != "prune" ]]; then
-  echo "usage: cmux-task-declare.sh prune" >&2
-  exit 64
-fi
-exit 0
-FAKEEOF
-  chmod +x "$path"
-}
 setup_test_env() {
   local test_dir="$1"
   REPO="$test_dir/repo"
@@ -163,9 +150,6 @@ setup_test_env() {
   local osascript_dir="$test_dir/bin"
   OSASCRIPT_LOG="$test_dir/osascript.log"
   EXPORT_CALL_LOG="$test_dir/export-call.log"
-  PRUNE_STUB="$test_dir/fake-cmux-task-declare.sh"
-  PRUNE_CALL_LOG="$test_dir/prune-call.log"
-  setup_fake_prune_cmd "$PRUNE_STUB"
   TEST_TMPDIR="$test_dir/tmp"
   mkdir -p "$TEST_TMPDIR"
 
@@ -193,15 +177,11 @@ run_maintenance() {
   : "${TIMEOUT_CHECK_DRIFT:=2}"
   : "${TIMEOUT_VAULT_INVENTORY:=10}"
   : "${MAINTENANCE_STALE_LOCK_SECONDS:=3600}"
-  : "${TIMEOUT_TASK_PRUNE:=5}"
-  : "${MAINTENANCE_TASK_PRUNE_CMD:=$PRUNE_STUB}"
   VAULT="$VAULT" AIENV_REPO="$AIENV_REPO" MAINTENANCE_LOG_ROOT="$LOG_ROOT" TMPDIR="$TEST_TMPDIR" \
     FAKE_OSASCRIPT_LOG="$OSASCRIPT_LOG" FAKE_EXPORT_CALL_LOG="$EXPORT_CALL_LOG" \
-    FAKE_PRUNE_CALL_LOG="$PRUNE_CALL_LOG" \
     TIMEOUT_BACKUP_VAULT="$TIMEOUT_BACKUP_VAULT" TIMEOUT_EXPORT_PUBLIC_VAULT="$TIMEOUT_EXPORT_PUBLIC_VAULT" \
     TIMEOUT_CHECK_DRIFT="$TIMEOUT_CHECK_DRIFT" \
     TIMEOUT_VAULT_INVENTORY="$TIMEOUT_VAULT_INVENTORY" \
-    TIMEOUT_TASK_PRUNE="$TIMEOUT_TASK_PRUNE" MAINTENANCE_TASK_PRUNE_CMD="$MAINTENANCE_TASK_PRUNE_CMD" \
     MAINTENANCE_STALE_LOCK_SECONDS="$MAINTENANCE_STALE_LOCK_SECONDS" \
     GIT_AUTHOR_NAME=t GIT_AUTHOR_EMAIL=t@example.invalid GIT_COMMITTER_NAME=t GIT_COMMITTER_EMAIL=t@example.invalid \
     "$@" bash "$REPO/ai-brain/executor/maintenance.sh" > "$LAST_STDOUT" 2> "$LAST_STDERR"

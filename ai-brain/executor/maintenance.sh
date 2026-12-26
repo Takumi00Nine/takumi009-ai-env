@@ -3,7 +3,7 @@
 # Phase0: backup-vault.sh（直前スナップショット）→ Vault 書込ロック → export-public-vault.sh 再試行
 # Phase1: ① check-drift.sh --json（drift は警告・止めない）③ vault_inventory.py --json（各ステップは maintenance_run_step.py で timeout 隔離・1 本の失敗で止めない）
 # ② は 2026-11 に撤去。記録の段名を変えないため番号は詰めない。
-# Phase3: cmux-task-declare.sh prune → Fragments 当日ファイルへサマリ 1 行 → backup-vault.sh → last-run.json → 異常時のみ macOS 通知 → 30 日整理
+# Phase3: Fragments 当日ファイルへサマリ 1 行 → backup-vault.sh → last-run.json → 異常時のみ macOS 通知 → 30 日整理
 # 出力: ~/.claude/logs/maintenance/<日付>/<時刻-pid>/（latest symlink）と last-run.json（契約＝README「状態記録の契約（schema 2）」・
 #       health-self-explain 設計 v1.2 §3。読み手＝ai-brain/executor/health_judge.py（bootstrap-vault.sh・cmux-next-model.sh 経由）。
 #       started_at・last_success_at・last_result・last_result_summary と run／completed／success_streak／ack を記録する）
@@ -54,9 +54,6 @@ source "$SCRIPT_DIR/../../core/executor/notice.sh"
 : "${TIMEOUT_EXPORT_PUBLIC_VAULT:=180}"
 : "${TIMEOUT_CHECK_DRIFT:=120}"
 : "${TIMEOUT_VAULT_INVENTORY:=180}"
-# 宣言記録の掃除（cmux-task-declare.sh prune）はcmuxを叩くためソケット半死で
-# ハングしうる。既存ステップと同じ形で打ち切る（既定30秒）。
-: "${TIMEOUT_TASK_PRUNE:=30}"
 
 log() { echo "[maintenance] $*"; }
 warn() { echo "[maintenance] WARN: $*" >&2; }
@@ -101,7 +98,6 @@ step_name() {
     phase0-export)    echo "Phase0 公開スナップショット再試行" ;;
     phase1-drift)     echo "Phase1① check-drift" ;;
     phase1-inventory) echo "Phase1③ vault_inventory" ;;
-    phase3-task-prune) echo "Phase3 宣言掃除の入口の照会" ;;
     phase3-summary)   echo "Phase3 Fragmentsサマリ追記" ;;
     phase3-backup)    echo "Phase3 最終commit" ;;
     phase3-record)    echo "Phase3 last_success_at更新" ;;
@@ -123,7 +119,7 @@ step_actor() {
 
 # informationalな注記の蓄積。add_anomaly()と違いRUN_FULLY_OKは倒さない＝
 # last_result/last_success_atの判定には影響しない「参考情報」専用チャネル
-# （未知config.tomlキー・宣言掃除の未実施など「warnへ昇格させない」情報）。
+# （未知config.tomlキーなど「warnへ昇格させない」情報）。
 # stderrのwarn()は使わずlog()のみ。
 INFO_NOTES=()
 add_info_note() { INFO_NOTES+=("$1"); log "INFO: $1"; }
@@ -734,80 +730,6 @@ fi
 
 log "=== Phase 3: サマリ・通知 ==="
 
-# --- 宣言記録の掃除（cmux-session-todo・FR-47・設計書§16・v1.6でprune rc
-#     3値→4値に追随）---
-# 呼ぶ位置はPhase3冒頭・実施サマリ1行の組み立てより前（設計書§16.1）。
-# ①Phase3は既に「保持整理」（30日超過の実行ディレクトリ削除）を担っており
-# 宣言記録の掃除は同じ性質 ②結果をサマリ行に載せられる ③掃除はVaultへ
-# 1バイトも書かないため、Phase0のVault書込ロックともPhase3後半の
-# backup-vault.shとも干渉しない。
-# 新しいエラー隔離の仕組みは作らず、既存のrun_wrapped_step（timeout付き
-# 起動＋status-file）にそのまま載せる（設計書§16.2）。
-# 掃除の入口＝上書き口 MAINTENANCE_TASK_PRUNE_CMD、無ければ宣言 CLI を台帳の鍵で引く
-# （他機能の部品名を書かない＝v1.1 設計 §5.2・§5.6）。鍵なし＝入口なし（予定された省略）。
-# 台帳・実体の異常＝入口なしと同じ縮退に、照会の固定文（LEDGER: …）を異常として添える。
-TASK_PRUNE_KEY="dock.task-declare"
-TASK_PRUNE_LEDGER_ERROR=""
-if [[ -n "${MAINTENANCE_TASK_PRUNE_CMD:-}" ]]; then
-  TASK_PRUNE_CMD="$MAINTENANCE_TASK_PRUNE_CMD"
-else
-  TASK_PRUNE_CMD="$(bash "$SCRIPT_DIR/../../core/assembly/ledger-tool.sh" lookup "$TASK_PRUNE_KEY" 2>&1)"
-  case "$?" in
-    0) TASK_PRUNE_CMD="${TASK_PRUNE_CMD%%$'\n'*}" ;;
-    1) TASK_PRUNE_CMD="" ;;
-    *)
-      [[ "$TASK_PRUNE_CMD" == "LEDGER: "* ]] || TASK_PRUNE_CMD="LEDGER: ledger 照会に失敗"
-      TASK_PRUNE_LEDGER_ERROR="${TASK_PRUNE_CMD%%$'\n'*}"
-      TASK_PRUNE_CMD="" ;;
-  esac
-fi
-TASK_PRUNE_SEGMENT=""            # 実施サマリへ足す1セグメント
-if [[ -z "$TASK_PRUNE_CMD" || ! -x "$TASK_PRUNE_CMD" ]]; then
-  # 掃除の入口そのものが存在しない（宣言 CLI を置かない構成・別マシン＝F-23）。
-  # 記録も他工程も無傷のまま「未導入」とだけ記録して次へ進む（FR-47④）。
-  TASK_PRUNE_SEGMENT="・宣言掃除 未導入"
-  if [[ -n "$TASK_PRUNE_LEDGER_ERROR" ]]; then
-    add_anomaly phase3-task-prune warn "Phase3: 宣言記録の掃除の入口を台帳で引けません（${TASK_PRUNE_LEDGER_ERROR}）"
-  else
-    add_info_note "Phase3: 宣言記録の掃除は未実施です（掃除の入口が見つかりません: ${TASK_PRUNE_CMD:-台帳に鍵 ${TASK_PRUNE_KEY} なし}）"
-  fi
-else
-  TASK_PRUNE_STATUS_FILE="$RUN_DIR/step-status-task-prune.json"
-  TASK_PRUNE_OUT="$RUN_DIR/task-prune.out"
-  run_wrapped_step "$TIMEOUT_TASK_PRUNE" "$TASK_PRUNE_STATUS_FILE" \
-    "$TASK_PRUNE_OUT" "$RUN_DIR/task-prune-stderr.log" \
-    bash "$TASK_PRUNE_CMD" prune
-  TASK_PRUNE_RESULT="$(parse_step_status "$TASK_PRUNE_STATUS_FILE")"
-  log "Phase3 宣言掃除: $TASK_PRUNE_RESULT"
-  # ステップ結果の生文字列（"OK 1"等）はサマリに出さない。"OK"は人には成功に
-  # 見えるので失敗を成功に見せてしまう（設計書§16.3）。人が読む語へ写像する。
-  case "$TASK_PRUNE_RESULT" in
-    "OK 0")
-      # 消した対はcmux-task-declare.sh側の契約どおり<UUID><TAB><slug>の行
-      # のみをstdoutへ出す（設計書§3.3）。空行は数えない（grep -c .）。
-      # サマリ行には件数のみを載せる（UUID一覧は${TASK_PRUNE_OUT}に残る＝
-      # サマリ末尾の「（詳細: ${RUN_DIR}）」が場所を示す・D-1）。
-      N_PRUNED="$(grep -c . "$TASK_PRUNE_OUT" 2>/dev/null || echo 0)"
-      [[ "$N_PRUNED" =~ ^[0-9]+$ ]] || N_PRUNED=0
-      TASK_PRUNE_SEGMENT="・宣言掃除 実施・${N_PRUNED}件"
-      ;;
-    "OK 1") TASK_PRUNE_REASON="接続不可" ;;      # cmuxに繋がらない＝F-22
-    "OK 2") TASK_PRUNE_REASON="宣言記録破損" ;;  # §3.1の破損判定に当たる
-    *)      TASK_PRUNE_REASON="内部エラー" ;;    # OK 3（取得後の書込等に失敗）・
-                                                  # その他のrc・WRAPPER_FAIL
-                                                  # （timeout＝F-24を含む）
-  esac
-  if [[ "$TASK_PRUNE_RESULT" != "OK 0" ]]; then
-    # rc=1/2/3・WRAPPER_FAILのいずれも、掃除の失敗はadd_info_noteに積む。
-    # add_anomalyは使わない＝月曜06:00にcmuxが起動していないのは普通に
-    # 起こる状態で、異常扱いにすると警告が常態化する。
-    # 掃除が失敗しても記録は元のまま（run_wrapped_stepの隔離＋prune側の
-    # 「取得に失敗したら1件も消さない」契約）。
-    TASK_PRUNE_SEGMENT="・宣言掃除 未実施（${TASK_PRUNE_REASON}）"
-    add_info_note "Phase3: 宣言記録の掃除は未実施です（${TASK_PRUNE_REASON}・記録は変更していません。ステップ結果=${TASK_PRUNE_RESULT}・詳細: ${RUN_DIR}）"
-  fi
-fi
-
 # --- Fragments当日ファイルへ実施サマリを1行追記 ---
 # 週次メンテの監査はこのサマリ行＋git履歴で担保する。失敗時はanomaly化する。
 append_fragments_summary() {
@@ -835,7 +757,7 @@ append_fragments_summary() {
   mv "$tmp" "$day_file"
 }
 
-SUMMARY_LINE="定常メンテ(週次): 実行完了${TASK_PRUNE_SEGMENT}（詳細: ${RUN_DIR}）"
+SUMMARY_LINE="定常メンテ(週次): 実行完了（詳細: ${RUN_DIR}）"
 if append_fragments_summary "$SUMMARY_LINE"; then
   log "Fragmentsサマリ追記: $SUMMARY_LINE"
 else

@@ -69,7 +69,7 @@ d_ts() { local n="$1"; [[ "$n" != -* ]] && n="+$n"; date -u -v"${n}"d +%Y-%m-%dT
 # claude/・codex/・ai-brain/data/vault-public/・scripts/check-drift.sh本体だけをコピーする）。
 make_fake_repo() {
   local repo="$1"
-  mkdir -p "$repo/core/assembly" "$repo/core/connect/claude-code" "$repo/core/data" "$repo/core/executor" "$repo/team/rules/agents" "$repo/team/connect/claude-code" "$repo/team/connect/codex" "$repo/team/executor" "$repo/ai-brain/executor" "$repo/ai-brain/connect/claude-code" "$repo/dock/executor" "$repo/usage/executor" "$repo/ai-brain/data/vault-public/Preferences"
+  mkdir -p "$repo/core/assembly" "$repo/core/connect/claude-code" "$repo/core/data" "$repo/core/executor" "$repo/team/rules/agents" "$repo/team/connect/claude-code" "$repo/team/connect/codex" "$repo/team/executor" "$repo/ai-brain/executor" "$repo/ai-brain/connect/claude-code" "$repo/usage/executor" "$repo/ai-brain/data/vault-public/Preferences"
   cp "$REPO_ROOT/$SCRIPT_REL" "$repo/core/assembly/check-drift.sh"
   chmod +x "$repo/core/assembly/check-drift.sh"
   # T-C2: check-drift.sh ①（配置の健全性）は core/assembly/ledger-tool.sh placement
@@ -120,7 +120,6 @@ print(json.dumps({"schema": "health-verdict/1", "stage": "OK", "items": [],
                   "sources": {"recall": {"claude": "未観測", "codex": "未観測"}}}))
 PY_HEALTH
   echo '#!/bin/bash' > "$repo/ai-brain/executor/vault-recall.sh"
-  echo '#!/bin/bash' > "$repo/dock/executor/dock-pane-resolve.sh"
   echo '#!/bin/bash' > "$repo/core/assembly/check-sub-update.sh"
   echo '#!/bin/bash' > "$repo/core/connect/claude-code/context-size-warn.sh"
   echo '#!/bin/bash' > "$repo/team/connect/claude-code/inprocess-gate.sh"
@@ -163,7 +162,6 @@ install_fake_home() {
   ln -s "$repo/ai-brain/executor/vault-recall.sh" "$home/.claude/hooks/vault-recall.sh"
   mkdir -p "$home/.codex/hooks"
   ln -s "$repo/ai-brain/executor/vault-recall.sh" "$home/.codex/hooks/vault-recall.sh"
-  ln -s "$repo/dock/executor/dock-pane-resolve.sh" "$home/.claude/hooks/dock-pane-resolve.sh"
   ln -s "$repo/core/assembly/check-sub-update.sh" "$home/.claude/hooks/check-sub-update.sh"
   ln -s "$repo/core/connect/claude-code/context-size-warn.sh" "$home/.claude/hooks/context-size-warn.sh"
   ln -s "$repo/team/connect/claude-code/inprocess-gate.sh" "$home/.claude/hooks/inprocess-gate.sh"
