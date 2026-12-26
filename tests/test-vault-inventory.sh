@@ -263,6 +263,23 @@ class InventoryS4(unittest.TestCase):
         self.assertEqual(old.read_text(), '2000-01-01T00:00:00Z\ts\tKnowledge/missing.md\n')
 
 
+    def test_long_active_project_notes(self):
+        folder = vault / 'Projects'
+        folder.mkdir(exist_ok=True)
+        for name, status, size in (('long', 'active', 60), ('longer', 'active', 80), ('short', 'active', 10), ('resting', 'paused', 90)):
+            (folder / f'{name}.md').write_text(f'---\ndate: 2026-01-01\nupdated: 2026-01-01\nstatus: {status}\n---\n' + 'あ' * size)
+        self.run_inventory('--json', VAULT_INVENTORY_PROJECT_CHARS='50')
+        found = [i for i in json.loads((home / '.claude/logs/vault-inventory/latest.json').read_text())['items']
+                 if i['kind'] == 'project_too_long']
+        self.assertEqual(len(found), 1)  # 何件あっても知らせは1件にまとめ、長い順に並べる。
+        self.assertIn('2件', found[0]['detail'])
+        self.assertLess(found[0]['detail'].index('longer '), found[0]['detail'].index('、long '))
+        for name in ('short', 'resting'):
+            self.assertNotIn(name, found[0]['detail'])
+        for note in folder.glob('*.md'):
+            note.unlink()
+
+
 unittest.main(argv=['inventory-s4'], verbosity=2)
 PY
 then

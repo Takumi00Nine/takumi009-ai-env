@@ -87,6 +87,8 @@ MODE_NOTES = ["Preferences/mode-solo.md", "Preferences/mode-lean.md", "Preferenc
 # 閾値を引き下げる（引き上げっぱなしにすると縮小後も要確認件数が常時0件の
 # まま検出力を失うノイズの逆型になるため）。今後必読集合が変わった際は
 # 本閾値も再度見直すこと。
+# 進行中の案件ノートの本文の目安（字）。VAULT_INVENTORY_PROJECT_CHARS で変えられる。
+PROJECT_NOTE_CHARS = int(os.environ.get("VAULT_INVENTORY_PROJECT_CHARS") or 2000)
 SIZE_LIMIT_LINES = 120        # 1ファイルの目安（旧100。実測最大値
                                # core-workflow.md 98行 × 約1.2 ≒ 120行）
 SIZE_LIMIT_TOTAL_LINES = 300  # 合計行数（旧330。実測248行 × 約1.2 ≒ 300行）
@@ -324,6 +326,7 @@ def main():
     missing_updated, date_drift, broken_links, stale_hits = [], [], [], []
     status_rows, stalled, status_future_dated = [], [], []
     review_overdue, review_soon, review_invalid = [], [], []
+    long_projects = []
 
     for rel, (fm, body, text) in notes.items():
         top = rel.split("/")[0]
@@ -331,6 +334,10 @@ def main():
         # 1. Preferences の updated 欠落
         if top == "Preferences" and not rel.endswith("README.md") and "updated" not in fm:
             missing_updated.append(rel)
+
+        # 1b. 長すぎる進行中の案件ノート（詳細は案件のフォルダへ移す）
+        if top == "Projects" and status_is_active(fm.get("status")) and len(body) > PROJECT_NOTE_CHARS:
+            long_projects.append((rel, len(body)))
 
         # 2. 本文日付 > frontmatter 日付（Fragments/Blogs/Explorations は対象外）
         if top in ("Preferences", "Knowledge", "Projects", "Decisions"):
@@ -461,6 +468,7 @@ def main():
         "status_future_dated": len(status_future_dated),
         "review_overdue": len(review_overdue),
         "review_invalid": len(review_invalid),
+        "project_too_long": 1 if long_projects else 0,  # 件数でなく「ある」を1件とする
     }
     actionable = sum(sections.values())
     # items＝要確認 1 件ごとの {kind, target, detail}（health-self-explain 設計 v1.2 §3.5・
@@ -489,6 +497,11 @@ def main():
                  for rel, rb, days in review_overdue)
     items.extend({"kind": "review_invalid", "target": rel, "detail": f"review_by: {rb}"}
                  for rel, rb in review_invalid)
+    long_projects.sort(key=lambda row: -row[1])
+    if long_projects:
+        items.append({"kind": "project_too_long", "target": "Projects/",
+                      "detail": f"{PROJECT_NOTE_CHARS}字を超えた進行中の案件ノート {len(long_projects)}件（次に触るときに短くする）: "
+                                + "、".join(f"{pathlib.Path(rel).stem} {n}字" for rel, n in long_projects)})
     assert len(items) == actionable, f"items({len(items)}) != actionable({actionable})"
     L = []
     L.append("---")
@@ -523,6 +536,8 @@ def main():
             missing_updated, lambda r: f"- `{r}`")
     section(f"2. 本文の日付が frontmatter より新しい（更新日漏れの疑い・{len(date_drift)}件）",
             date_drift, lambda r: f"- `{r[0]}` — frontmatter: {r[1]} ＜ 本文最新: {r[2]}")
+    section(f"2b. 長すぎる進行中の案件ノート（目安 {PROJECT_NOTE_CHARS}字・{len(long_projects)}件）",
+            long_projects, lambda r: f"- `{r[0]}` — {r[1]}字")
     section(f"3. リンク切れ（{len(broken_links)}件）",
             broken_links, lambda r: f"- `{r[0]}` → `[[{r[1]}]]`")
     section(f"4. 旧方針キーワード残存（{len(stale_hits)}件・Decisions/履歴は対象外）",

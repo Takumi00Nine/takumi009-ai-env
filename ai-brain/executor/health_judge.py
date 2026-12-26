@@ -79,6 +79,7 @@ INVENTORY_ACTOR = {
     "status_future_dated": "AI",
     "review_overdue": "AI",
     "review_invalid": "AI",
+    "project_too_long": "AI",
 }
 
 ACTORS = ("AI", "本人")
