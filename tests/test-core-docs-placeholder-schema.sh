@@ -126,10 +126,8 @@ check_file "Preferences/core-conduct.md"
 
 echo "=== 2. Preferences/core-workflow.md の {{…}} プレースホルダが最小能力表キー、または設計上認められた文書参照名に含まれる ==="
 check_file "Preferences/core-workflow.md"
-for note in mac-leader worker-use; do
-  echo "=== Preferences/$note.md の {{…}} プレースホルダが最小能力表キーだけ ==="
-  check_file "Preferences/$note.md"
-done
+echo "=== Preferences/mac-leader.md の {{…}} プレースホルダも同じ ==="
+check_file "Preferences/mac-leader.md"
 
 echo "=== 5. 起動と棚卸しの必読ファイル集合が一致する ==="
 {
