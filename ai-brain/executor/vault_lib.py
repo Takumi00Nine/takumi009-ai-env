@@ -115,7 +115,7 @@ def recall_note_is_excluded(fm, body):
 def read_recall_records(vault_root, *, skip_sources=(), include_incomplete=False):
     """毎回 Markdown を読む。戻り値は (records, issues)。
 
-    共通欄は kind/id/source/text/situations。判断は date、教訓は
+    共通欄は kind/id/source/text/situations/words（単語。「なし」＝想起に出さない＝空）。判断は date、教訓は
     occurrences=[{date, source}] と、印があるときだけ state を持つ。
     source は Vault 相対パス、発生の source は同じ行の出典リンク全体。
     起きたこと等の書式不備は issues=[{id, source, fields}] に返す。
@@ -166,12 +166,14 @@ def read_recall_records(vault_root, *, skip_sources=(), include_incomplete=False
                         current = None
 
                 text_field = "教訓1行" if kind == "lesson" else "判断1行"
-                required = [text_field, "効く場面"]
+                required = [text_field, "効く場面", "単語"]
                 required += ["起きたこと", "発生記録"] if kind == "lesson" else ["判断の日付"]
                 missing = [key for key in required if not fields.get(key)]
                 record = {"kind": kind, "id": record_id, "source": source,
                           "text": fields.get(text_field, ""),
-                          "situations": fields.get("効く場面", [])}
+                          "situations": fields.get("効く場面", []),
+                          "words": [w.strip() for w in fields.get("単語", "").split("・")
+                                    if w.strip() and w.strip() != "なし"]}
                 if kind == "lesson":
                     occurrences = []
                     for occurrence in fields.get("発生記録", []):

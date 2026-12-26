@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
-# S1: 共通書式・場面だけの照合・設定と直接編集の不変条件。
+# S1: 共通書式・単語での照合・設定と直接編集の不変条件。
 set -euo pipefail
 
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 TEST_ROOT="$(mktemp -d "${TMPDIR:-/tmp}/recall-s1.XXXXXX")"
 export HOME="$TEST_ROOT/home"
 export PYTHONDONTWRITEBYTECODE=1
-unset VAULT_RECALL_CONFIG VAULT_RECALL_MAX_ITEMS VAULT_RECALL_THRESHOLD VAULT_RECALL_KEYWORD_BUDGET_MS
+unset VAULT_RECALL_CONFIG VAULT_RECALL_MAX_ITEMS VAULT_RECALL_TEXT_CHARS VAULT_RECALL_KEYWORD_BUDGET_MS
 mkdir -p "$HOME"
 
 trap 'rm -rf "$TEST_ROOT"' EXIT
@@ -28,9 +28,10 @@ DECISION_SCENE = "直すのは別のタスクに回す"
 DECISION_PROMPT = "設定は写しから戻して、直すのは別のタスクに回そう"
 
 
-def lesson(identifier="safety-tests", text="安全柵が守る振る舞いを確認する。", scene=LESSON_SCENE):
+def lesson(identifier="safety-tests", text="安全柵が守る振る舞いを確認する。", scene=LESSON_SCENE, words="安全柵・ガード・減ら"):
     return f"""## 教訓: {identifier}
 - 教訓1行: {text}
+- 単語: {words}
 - 効く場面:
   - {scene}
 - 起きたこと: 安全柵まで削る案になった。
@@ -40,9 +41,10 @@ def lesson(identifier="safety-tests", text="安全柵が守る振る舞いを確
 """
 
 
-def decision(scene=DECISION_SCENE):
+def decision(scene=DECISION_SCENE, words="写し・別のタスク・後回し"):
     return f"""# 応急処置で終わらせない
 - 判断1行: 応急処置で終わらせない
+- 単語: {words}
 - 効く場面:
   - {scene}
 - 判断の日付: 2026-11-01
@@ -64,7 +66,7 @@ class RecallTest(unittest.TestCase):
         return path
 
     def run_recall(self, prompt, **overrides):
-        return recall.recall_situations(self.vault, prompt, recall.load_recall_config(**overrides))
+        return recall.recall_records(self.vault, prompt, recall.load_recall_config(**overrides))
 
     def test_shared_records_and_exclusions(self):
         self.note("Knowledge/traps.md", "# 罠集\n" + lesson()
@@ -91,58 +93,53 @@ class RecallTest(unittest.TestCase):
         self.assertEqual([r["id"] for r in records],
                          ["Knowledge/traps.md#safety-tests", "Knowledge/traps.md#second", "Decisions/current.md"])
         first, second, current = records
-        self.assertEqual(set(first), {"kind", "id", "source", "text", "situations", "occurrences", "state"})
+        self.assertEqual(set(first), {"kind", "id", "source", "text", "situations", "words", "occurrences", "state"})
         self.assertEqual(first["situations"], [LESSON_SCENE])
         self.assertEqual(first["state"], "規則化見送り（2026-11-02）")
         self.assertTrue(second["state"].startswith("規則化済み"))
         self.assertEqual(len(first["occurrences"]), 2)  # 複数出典でも1行は1発生。
         self.assertEqual(first["occurrences"][0], {
             "date": "2026-11-01", "source": "[[Fragments/2026-11/2026-11-01#初回]] [[Knowledge/検証]]"})
-        self.assertEqual(set(current), {"kind", "id", "source", "text", "situations", "date"})
+        self.assertEqual(set(current), {"kind", "id", "source", "text", "situations", "words", "date"})
         self.assertEqual(current["date"], "2026-11-01")
         self.assertIn({"id": "Knowledge/traps.md#missing", "source": "Knowledge/traps.md", "fields": ["効く場面"]}, issues)
         # 日付・経緯の欠けも、text/場面があるレコードとは別に報告する。
         self.note("Knowledge/incomplete.md", lesson().replace("- 起きたこと: 安全柵まで削る案になった。\n", ""))
         self.assertIn("起きたこと", read_recall_records(self.vault)[1][0]["fields"])
 
-    def test_only_situations_match_and_render(self):
-        # AC-FL-8 の陽性①②、陰性①②。文面・ファイル名・aliases は検索キーにならない。
+    def test_words_match_and_render(self):
         self.note("Knowledge/lesson.md", lesson())
         self.note("Decisions/2026-11-01-no-stopgap-only.md", decision())
-        self.note("Preferences/only-alias.md", "---\naliases: [専用別名]\n---\n" + decision())
-        self.note("Decisions/withdrawn.md", "> ⚠️ **撤回済み（2026-10-31）**: 履歴\n" + decision("撤回判断専用の場面"))
-        positive = self.run_recall(LESSON_PROMPT)
-        self.assertEqual(positive["text"], "教訓：安全柵が守る振る舞いを確認する。 — [[Knowledge/lesson#教訓: safety-tests]]")
-        self.assertGreaterEqual(positive["candidates"][0]["score"], recall.load_recall_config()["threshold"])
-        self.assertEqual(self.run_recall(DECISION_PROMPT)["text"],
-                         "本人の判断：応急処置で終わらせない（2026-11-01） — [[Decisions/2026-11-01-no-stopgap-only]]")
-        for prompt in ("テストを実行して", "only-alias 専用別名", "撤回判断専用の場面",
-                       "安全柵が守る振る舞いを確認する。", "no-stopgap-only"):
-            self.assertEqual(self.run_recall(prompt)["text"], "", prompt)
-        self.assertEqual(self.run_recall("テストを実行して", threshold=0)["text"], "")
-        self.assertEqual(recall.normalize_situation(" ＡＢＣ、 テスト。"), "abcテスト")
-        # 場面を複数足しても加点しない。
-        grams = recall.situation_grams(recall.normalize_situation(LESSON_PROMPT))
-        self.assertEqual(recall.score_situations([LESSON_SCENE], grams),
-                         recall.score_situations([LESSON_SCENE, LESSON_SCENE], grams))
-
-    def test_config_limits_budget_and_next_read(self):
-        # AC-FL-8 陰性③と AC-FL-15 の S1 部分。3候補を種類で優先しない。
-        path = self.note("Knowledge/lesson.md", lesson("x") + lesson("y"))
-        self.note("Decisions/decision.md", decision(LESSON_SCENE))
+        self.note("Decisions/old.md", decision(words="なし"))
+        self.note("Decisions/withdrawn.md", "> ⚠️ **撤回済み（2026-10-31）**: 履歴\n" + decision(words="撤回専用"))
         result = self.run_recall(LESSON_PROMPT)
-        self.assertEqual(len(result["candidates"]), 2)
+        self.assertEqual(result["text"].splitlines(), [
+            recall.GUIDE, "- 安全柵が守る振る舞いを確認する。（安全柵・減ら）— Knowledge/lesson.md#safety-tests"])
+        # 言い方が違っても、近い言葉を付けてあれば見つかる。
+        self.assertIn("lesson.md", self.run_recall("ガードはいらない")["text"])
+        self.assertIn("no-stopgap-only", self.run_recall(DECISION_PROMPT)["text"])
+        # 単語の無い発言・「なし」・撤回済みは出さない。場面や本文の言葉だけでは出さない。
+        for prompt in ("合ってます", "なし", "撤回専用", "振る舞いを確認する"):
+            self.assertEqual(self.run_recall(prompt)["text"], "", prompt)
+        self.assertNotIn("old.md", self.run_recall(DECISION_PROMPT)["text"])
+        # 全角・大小文字の違いは同じとみなし、重なる語は長い方だけを数える。
+        self.assertEqual(recall.matched_words(["push", "公開", "非公開"], recall.normalize("非公開へＰＵＳＨ")),
+                         ["push", "非公開"])
+
+    def test_order_limits_budget_and_next_read(self):
+        path = self.note("Knowledge/lesson.md", lesson("x") + lesson("y", words="安全柵"))
+        self.note("Decisions/decision.md", decision(words="安全柵・テスト・減ら"))
+        result = self.run_recall(LESSON_PROMPT)
         self.assertEqual([r["id"] for r in result["candidates"]],
-                         ["Decisions/decision.md", "Knowledge/lesson.md#x"])
+                         ["Decisions/decision.md", "Knowledge/lesson.md#x", "Knowledge/lesson.md#y"])
         config = recall.load_recall_config()
         config["max_items"] = 1
         config_path = Path.home() / "recall.json"
         config_path.write_text(json.dumps(config), encoding="utf-8")
         with patch.dict(os.environ, {"VAULT_RECALL_CONFIG": str(config_path)}):
             self.assertEqual(len(self.run_recall(LESSON_PROMPT)["candidates"]), 1)
-        threshold = (result["candidates"][0]["score"] + 1) / 2
-        with patch.dict(os.environ, {"VAULT_RECALL_THRESHOLD": str(threshold)}):
-            self.assertEqual(self.run_recall(LESSON_PROMPT)["text"], "")
+        with patch.dict(os.environ, {"VAULT_RECALL_TEXT_CHARS": "3"}):
+            self.assertIn("- 安全柵…", self.run_recall(LESSON_PROMPT)["text"])
         read_text = Path.read_text
 
         def read_past_deadline(note, *args, **kwargs):
@@ -160,7 +157,7 @@ class RecallTest(unittest.TestCase):
             self.assertEqual(clock.return_value, 10.002)  # 開始前に打ち切られていない。
         path.write_text(path.read_text(encoding="utf-8").replace("安全柵が守る振る舞いを確認する。", "安全柵を確認してから減らす。"), encoding="utf-8")
         next_result = self.run_recall(LESSON_PROMPT)
-        self.assertIn("教訓：安全柵を確認してから減らす。", next_result["text"])
+        self.assertIn("- 安全柵を確認してから減らす。", next_result["text"])
         self.assertEqual(next_result["candidates"][1]["id"], result["candidates"][1]["id"])
 
 

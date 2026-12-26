@@ -65,6 +65,7 @@ role.leader: configured model=test
         path.write_text('''# 安全柵
 ## 教訓: tests
 - 教訓1行: 安全柵が守る振る舞いを確認する。
+- 単語: 安全柵・テスト
 - 効く場面:
   - 安全柵のテストを減らす
 - 起きたこと: 安全柵まで削る案になった。
@@ -75,6 +76,7 @@ role.leader: configured model=test
         path.parent.mkdir()
         path.write_text('''# 判断
 - 判断1行: 応急処置で終わらせない
+- 単語: 別のタスク・後回し
 - 効く場面:
   - 直すのは別のタスクに回す
 - 判断の日付: 2026-11-01
@@ -167,8 +169,8 @@ role.leader: configured model=test
                     texts.append(json.loads(result.stdout)['hookSpecificOutput']['additionalContext'])
         manual = self.run_cmd([str(self.hook), '--leader', 'codex', '--manual'], prompt)
         self.assertEqual(texts, [manual.stdout.rstrip(), manual.stdout.rstrip()])
-        self.assertIn('教訓：', texts[0])
-        self.assertIn('本人の判断：', texts[0])
+        self.assertIn('Knowledge/safety.md#tests', texts[0])
+        self.assertIn('Decisions/fix.md', texts[0])
         rows = self.rows()
         self.assertNotIn(prompt, self.log.read_text())
         for start in (r for r in rows if r['event'] == 'started'):
@@ -178,7 +180,7 @@ role.leader: configured model=test
         path = self.vault / 'Knowledge/safety.md'
         path.write_text(path.read_text().replace('安全柵が守る振る舞いを確認する。', 'まず安全柵の目的を確認する。'))
         self.assertIn('まず安全柵の目的', self.prompt('claude', prompt))
-        self.assertEqual(len(self.prompt('codex', prompt, extra={'VAULT_RECALL_MAX_ITEMS': '1'}).splitlines()), 1)
+        self.assertEqual(len(self.prompt('codex', prompt, extra={'VAULT_RECALL_MAX_ITEMS': '1'}).splitlines()), 2)  # 案内の1行＋1件
         self.assertEqual(self.prompt('codex', prompt, extra={'AIENV_CODEX_WORKER': '1'}), '')
         before = self.log.read_text()
         self.run_cmd([str(self.hook), '--leader', 'claude'], '{"agent_id":"worker","prompt":"安全柵のテストを減らす"}')
@@ -205,7 +207,7 @@ role.leader: configured model=test
                 'prompt': prompt, 'session_id': 'without-claude'}))
             self.assertEqual(result.returncode, 0, result.stderr)
             if '--observe' not in command:
-                self.assertIn('教訓：', json.loads(result.stdout)[
+                self.assertIn('Knowledge/safety.md#tests', json.loads(result.stdout)[
                     'hookSpecificOutput']['additionalContext'])
         rows = self.rows()
         self.assertEqual({r['event'] for r in rows}, {'expected', 'started', 'completed'})
@@ -227,7 +229,7 @@ role.leader: configured model=test
                 'recall', '--leader', 'codex', '--manual', '--budget-ms', '80']), \
                 patch.object(sys, 'stdin', __import__('io').StringIO('安全柵のテストを減らす')), \
                 patch.object(sys, 'stdout', __import__('io').StringIO()) as out, \
-                patch.object(runtime, 'recall_situations', side_effect=lambda *a, **kw: time.sleep(2)):
+                patch.object(runtime, 'recall_records', side_effect=lambda *a, **kw: time.sleep(2)):
             runtime.PROCESS_STARTED = time.monotonic()
             runtime.main()
             self.assertEqual(out.getvalue(), '')

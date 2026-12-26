@@ -14,7 +14,7 @@ import uuid
 from datetime import datetime, timezone
 
 from keyword_recall_helper import (BudgetExceeded, RECALL_CONFIG_PATH,
-                                   load_recall_config, recall_situations)
+                                   load_recall_config, recall_records)
 
 
 def main():
@@ -26,7 +26,6 @@ def main():
     parser.add_argument("--vault", default=os.environ.get("VAULT_RECALL_VAULT", str(Path.home() / "Data/obsidian")))
     parser.add_argument("--budget-ms", type=float)
     parser.add_argument("--max-items", type=int)
-    parser.add_argument("--threshold", type=float)
     args = parser.parse_args()
     # 既存の worker 印と hook 入力で対象を除く。cmux の条件は使わない。
     if os.environ.get("AIENV_CODEX_WORKER") == "1":
@@ -63,8 +62,7 @@ def main():
             return False
 
     try:
-        config = load_recall_config(budget_ms=args.budget_ms, max_items=args.max_items,
-                                    threshold=args.threshold)
+        config = load_recall_config(budget_ms=args.budget_ms, max_items=args.max_items)
         log_path = Path(config["log_path"])
     except (OSError, ValueError, KeyError):
         if not args.observe:
@@ -96,7 +94,7 @@ def main():
         if not Path(args.vault).is_dir():
             raise FileNotFoundError()
         prompt = raw if args.manual else payload.get("prompt", "")
-        result = recall_situations(args.vault, prompt, config, started_at=PROCESS_STARTED)
+        result = recall_records(args.vault, prompt, config, started_at=PROCESS_STARTED)
     except BudgetExceeded:
         error = {"kind": "timeout", "reason": "待ち時間上限を超過"}
     except (OSError, UnicodeError):

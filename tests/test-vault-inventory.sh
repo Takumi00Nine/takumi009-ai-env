@@ -154,6 +154,7 @@ for folder in ('Knowledge', 'Decisions', 'Fragments'):
 def lesson(name, occurrences, scene=True, text=True):
     return f'''## 教訓: {name}
 {('- 教訓1行: 先に目的を確認する。' if text else '')}
+- 単語: 安全柵
 {('- 効く場面:' + chr(10) + '  - 安全柵のテストを減らす' if scene else '')}
 - 起きたこと: 安全柵を削りかけた。
 - 発生記録:
@@ -178,7 +179,7 @@ class InventoryS4(unittest.TestCase):
                 lesson('dates', ['20261102', '2026-10-31', '2026-11-01'])
                 + '## 教訓：全角\n本文\n## 教訓: ID with spaces\n本文\n')
             (root / 'Decisions/date.md').write_text(
-                '# 判断\n- 判断1行: 日付を揃える\n- 効く場面:\n  - 集計する\n- 判断の日付: 20261102\n')
+                '# 判断\n- 判断1行: 日付を揃える\n- 単語: 直す\n- 効く場面:\n  - 集計する\n- 判断の日付: 20261102\n')
             records, issues = vault_lib.read_recall_records(root)
             self.assertEqual([r['date'] for r in records[0]['occurrences']],
                              ['2026-10-31', '2026-11-01', '2026-11-02'])
@@ -192,7 +193,7 @@ class InventoryS4(unittest.TestCase):
                         + lesson('Y', ['2026-11-01', '2026-11-03'])
                         + lesson('first-only', ['2026-11-02']))
         decision = vault / 'Decisions/choice.md'
-        decision.write_text('# 判断\n- 判断1行: 応急処置で終わらせない\n- 効く場面:\n  - 直すのは別のタスクに回す\n- 判断の日付: 2026-11-02\n')
+        decision.write_text('# 判断\n- 判断1行: 応急処置で終わらせない\n- 単語: 直す\n- 効く場面:\n  - 直すのは別のタスクに回す\n- 判断の日付: 2026-11-02\n')
         log = home / 'configured-recall.jsonl'
         rows = [dict(schema='vault-recall/1', at=at, event=event, items=items,
                      leader=leader, mode=mode, session_id='s', run_id=str(i), error=None)
@@ -235,8 +236,8 @@ class InventoryS4(unittest.TestCase):
             lesson('no-scene', ['2026-11-01'], scene=False)
             + lesson('no-text', ['2026-11-01'], text=False))
         (vault / 'Knowledge/example.md').write_text('```markdown\n## 教訓: example\n```\n')
-        (vault / 'Decisions/missing.md').write_text('# 判断\n- 効く場面:\n  - 先に直す\n- 判断の日付: 2026-11-01\n')
-        (vault / 'Decisions/no-date.md').write_text('# 判断\n- 判断1行: 先に直す\n- 効く場面:\n  - 先に直す\n')
+        (vault / 'Decisions/missing.md').write_text('# 判断\n- 単語: 直す\n- 効く場面:\n  - 先に直す\n- 判断の日付: 2026-11-01\n')
+        (vault / 'Decisions/no-date.md').write_text('# 判断\n- 判断1行: 先に直す\n- 単語: 直す\n- 効く場面:\n  - 先に直す\n')
         for path in ('Knowledge/README.md', 'Decisions/README.md', 'Decisions/retired.md'):
             (vault / path).write_text('# 退役\n> ⚠️ 退役（本文は履歴）\n')
         logs = home / '.claude/logs'
