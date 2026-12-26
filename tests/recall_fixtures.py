@@ -17,7 +17,9 @@ def trust_codex_recall(home):
                     identity = {'event_name': 'user_prompt_submit', 'hooks': [{
                         'type': 'command', 'command': handler['command'],
                         'timeout': 5, 'async': False}]}
-                    raw = json.dumps(identity, sort_keys=True, separators=(',', ':'))
+                    if 'statusMessage' in handler:
+                        identity['hooks'][0]['statusMessage'] = handler['statusMessage']
+                    raw = json.dumps(identity, ensure_ascii=False, sort_keys=True, separators=(',', ':'))
                     fingerprint = 'sha256:' + hashlib.sha256(raw.encode()).hexdigest()
                     out.write(f'\n[hooks.state.{json.dumps(key)}]\ntrusted_hash = '
                               + json.dumps(fingerprint) + '\n')

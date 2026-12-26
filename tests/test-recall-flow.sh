@@ -100,7 +100,9 @@ role.leader: configured model=test
         # HEAD の実定義と実環境で照合済みのハッシュを固定の正解にする。
         fixture = json.loads((repo / 'tests/fixtures/recall/codex-cmux-head.json').read_text())
         source = self.home / '.codex/hooks.json'
-        group = json.loads(source.read_text())['hooks']['UserPromptSubmit'][0]
+        before = source.read_text()
+        group = json.loads(before)['hooks']['UserPromptSubmit'][0]
+        group['hooks'][0].pop('statusMessage')  # 固定の正解は名前を付ける前の定義で照合したもの。
         self.assertEqual(group, fixture['group'])
         self.assertEqual(health.codex_hook_hash(group, group['hooks'][0]), fixture['trusted_hash'])
         key = f'{source}:user_prompt_submit:0:0'
@@ -110,7 +112,7 @@ role.leader: configured model=test
                       + json.dumps(fixture['trusted_hash']) + '\n')
         installed = self.run_cmd(['bash', str(repo / 'core/assembly/install-main.sh')])
         self.assertEqual(installed.returncode, 0, installed.stderr[-300:])
-        self.assertEqual(json.loads(source.read_text())['hooks']['UserPromptSubmit'][0], fixture['group'])
+        self.assertEqual(source.read_text(), before)
         self.assertEqual(tomllib.loads(config.read_text())['hooks']['state'][key],
                          {'enabled': False, 'trusted_hash': fixture['trusted_hash']})
         with patch.dict(os.environ, self.env, clear=True):

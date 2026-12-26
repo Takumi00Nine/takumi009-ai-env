@@ -208,6 +208,13 @@ with tempfile.TemporaryDirectory(prefix='codex-boot-read-') as directory:
     ):
         check('役ごとの必読: ' + label, lambda: exactly(registered_text(event, source, extra, **fields), names))
 
+    def hooks_have_distinct_names():
+        names = [item.get('statusMessage', '').strip() for groups in registered.values() for group in groups for item in group['hooks']]
+        require(all(names), '名前の無いフックがある')
+        require(len(set(names)) == len(names), '同じ名前のフックがある')
+
+    check('Codex のフック全部に、重ならない名前がある', hooks_have_distinct_names)
+
     def role_shortage():
         (role_prefs / 'core-worker.md').unlink()
         text, = registered_text('SessionStart', 'startup', worker)
