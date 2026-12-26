@@ -52,6 +52,7 @@ part	team/connect/claude-code/inprocess-gate.sh	team	connect	claude-code	-	委�
 part	team/connect/claude-code/delegation-gate-v2.sh	team	connect	claude-code	-	委任の柵	-	link:$HOME/.claude/hooks/delegation-gate-v2.sh
 part	team/connect/claude-code/profile-status.sh	team	connect	claude-code	team.session-status	合成器の寄与（枠 opening・directive5・machine_role 保留・profile-warning）	-	-
 part	team/connect/claude-code/mode-remind.sh	team	connect	claude-code	-	モード名に気づいたら切り替えコマンドを示す	-	link:$HOME/.claude/hooks/mode-remind.sh
+part	team/connect/claude-code/worklist-remind.sh	team	connect	claude-code	-	作業全体の一覧の残りを発言のたびに渡す	-	link:$HOME/.claude/hooks/worklist-remind.sh
 part	team/connect/codex/codex-exec.sh	team	connect	codex	team.codex-exec	Codex の口	-	-
 part	team/connect/codex/project-leader.py	team	connect	codex	team.project-leader	親の切り離し起動・記録・回収・一度だけの復旧・案件別表示と全案件の読取一覧	-	-
 part	team/data/workflow.json	team	data	-	team.workflow-settings	案件内の相談往復上限と全案件一覧の更新間隔の共通設定	-	-
@@ -143,6 +144,7 @@ suite	tests/test-inprocess-gate.sh	team	-	-	-	-	-	-
 suite	tests/test-model-definitions.sh	team	-	-	-	-	-	-
 suite	tests/test-role-candidates.sh	team	-	-	-	-	-	-
 suite	tests/test-session-status.sh	team	-	-	-	-	-	-
+suite	tests/test-worklist-remind.sh	team	-	-	-	-	-	-
 suite	tests/test-install-usage-fetch.sh	usage	-	-	-	-	-	-
 suite	tests/test-usage-fetch.sh	usage	-	-	-	-	-	-
 suite	tests/test-usage-inject.sh	usage	-	-	-	-	-	-

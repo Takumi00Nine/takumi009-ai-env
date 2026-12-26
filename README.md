@@ -230,6 +230,8 @@ Project leaders and workers get the full text for their own role in the same way
 
 To change the mode of the current conversation, run `python3 team/executor/session_mode.py switch <solo|lean|team>`. It records the mode for that conversation only (`~/.claude/logs/session-mode/`) and prints the rules of the new mode. A new conversation starts with `team_mode` from the local profile.
 
+On every message in Claude Code, `team/connect/claude-code/worklist-remind.sh` also hands the AI what is left on the conversation's work list (`~/.claude/logs/worklist/<session>.md`), so it does not mistake one finished task for the end of the work. Items under `## 全部終わってから` (such as a push) are raised only after everything above them is done.
+
 ### Detached project leaders (stage 1, main machine)
 
 `team/connect/codex/project-leader.py` manages one project and one saved parent conversation through the existing `codex-exec.sh --project-leader`. The SessionStart hook hands over the full text of the ten parent must-read notes, and every start/resume lists them so that missing ones are read; role bodies stay in Preferences. Worker calls retain `--role`, their three notes and `AIENV_CODEX_WORKER=1`. Parent SessionStart does not run the Mac leader's bootstrap.
@@ -750,6 +752,8 @@ cmux Dock の「Project」／「Task」枠の詳細＝Vault の `Decisions/2026-
 プロジェクトリーダーとワーカーにも、同じように自分の役の分の全文が渡ります。プロジェクトリーダーは10ノート、ワーカーは `absolute-rules`・`core-worker`・自分の `worker-role-<職種>` です。一覧は `ai-brain/executor/must_read.py` の1か所だけに置きます。Claude のワーカーには `claude-exec.sh` が作るその回だけの設定でフックを入れ、Codex は `session-start-read.sh` を使います（`SessionStart`。会話の中で作るワーカーは `SubagentStart`）。起動の依頼文と職種定義には「全文がそろっているかを確かめ、欠けていれば読む」の1行を残します。Codex のフックの登録を足す・変えると、Codex で本人が承認するまでその登録は動きません。`hooks.json` の登録には1つずつ違う `statusMessage` を付け、これが `/hooks` の一覧に名前として出ます。Codex の公式の説明では、要約の後にフックがもう一度動くのはおおもとの会話だけなので、会話の中で作ったワーカーは自分で読み直します。
 
 今の会話のモードを変えるときは `python3 team/executor/session_mode.py switch <solo|lean|team>` を実行します。その会話の分だけを記録し（`~/.claude/logs/session-mode/`）、切り替え先の決まりを表示します。新しい会話は、配役表の `team_mode` で始まります。
+
+Claude Code では、発言のたびに `team/connect/claude-code/worklist-remind.sh` が、その会話の作業一覧（`~/.claude/logs/worklist/<会話の番号>.md`）の残りも AI に渡します。作業を1つ終えただけで全体の区切りと取り違えないようにするためです。`## 全部終わってから` の下に書いたこと（push など）は、上が全部終わってから本人に頼みます。
 
 ### 切り離したプロジェクトリーダー（段階1・メイン機）
 
