@@ -100,6 +100,7 @@ part	core/connect/claude-code/session-start-compose.sh	core	connect	claude-code	
 part	core/connect/claude-code/prompt-answer.sh	core	connect	claude-code	-	本人の入力の検知（UserPromptSubmit・ライブ名 code27-call-clear.sh）	-	link:$HOME/.claude/hooks/code27-call-clear.sh
 part	core/connect/claude-code/bash-danger-gate.sh	core	connect	claude-code	-	汎用の柵（リモート実行・保護パス rm）	-	link:$HOME/.claude/hooks/bash-danger-gate.sh
 part	core/connect/claude-code/bash-policy-gate.sh	core	connect	claude-code	-	汎用の柵	-	link:$HOME/.claude/hooks/bash-policy-gate.sh
+part	core/connect/git/live-commit-guard.sh	core	connect	git	-	AI の本番への直接コミットを止める（install-main.sh が .git/hooks へリンク）	-	-
 part	core/connect/claude-code/context-size-warn.sh	core	connect	claude-code	-	transcript 推定	-	link:$HOME/.claude/hooks/context-size-warn.sh
 part	core/assembly/install-main.sh	core	assembly	-	core.install	全部入りの組立	-	-
 part	core/assembly/install-sub.sh	core	assembly	-	core.sub-install	サブ機の組立	-	-
@@ -158,6 +159,7 @@ suite	tests/test-code27-call-clear.sh	core	-	-	-	-	-	-
 suite	tests/test-audit.sh	core	-	-	-	-	-	-
 suite	tests/test-bash-danger-gate.sh	core	-	-	-	-	-	-
 suite	tests/test-bash-policy-gate.sh	core	-	-	-	-	-	-
+suite	tests/test-live-commit-guard.sh	core	-	-	-	-	-	-
 suite	tests/test-check-drift.sh	core	-	-	-	-	-	-
 suite	tests/test-check-sub-update.sh	core	-	-	-	-	-	-
 suite	tests/test-install-main.sh	core	-	-	-	-	-	-

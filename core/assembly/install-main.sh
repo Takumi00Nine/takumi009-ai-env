@@ -982,6 +982,11 @@ fi
 # 上部・generate_settings_json呼び出しの直前）へ移動した（2026-09-01 配役表
 # 解凍 §4.2-c）。ここには残さない。
 
+# --- AI が実環境に効く場所で直接コミットするのを止める pre-commit（元の作業ツリーがある機だけ） ---
+for live_repo in "$DIR" "$DOTFILES_DIR"; do
+  [ -d "$live_repo/.git/hooks" ] && link "$DIR/core/connect/git/live-commit-guard.sh" "$live_repo/.git/hooks/pre-commit"
+done
+
 # --- dotfiles（部品・下請け）。--with-dotfiles 明示時のみ ---
 # git clone・dotfiles/install.sh の実行はどちらも「実システムへの実行」であり
 # 失敗しても致命的ではない（ネットワーク不通・後で手動でやり直せる）ため、

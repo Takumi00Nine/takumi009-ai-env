@@ -232,6 +232,8 @@ To change the mode of the current conversation, run `python3 team/executor/sessi
 
 On every message in Claude Code, `team/connect/claude-code/worklist-remind.sh` also hands the AI what is left on the conversation's work list (`~/.claude/logs/worklist/<session>.md`), so it does not mistake one finished task for the end of the work. Items under `## 全部終わってから` (such as a push) are raised only after everything above them is done. Once everything is done, the next message moves the list to `done/`, so the next task starts a fresh list; lists older than `AIENV_WORKLIST_KEEP_DAYS` (30 days by default) are deleted.
 
+Because this repository and `dotfiles` are linked straight into the live setup, `install-main.sh` also installs a `pre-commit` hook (`core/connect/git/live-commit-guard.sh`) in both: an AI cannot commit in the original checkout and has to work in a separate `git worktree`, then merge. Your own commits are not affected.
+
 ### Detached project leaders (stage 1, main machine)
 
 `team/connect/codex/project-leader.py` manages one project and one saved parent conversation through the existing `codex-exec.sh --project-leader`. The SessionStart hook hands over the full text of the ten parent must-read notes, and every start/resume lists them so that missing ones are read; role bodies stay in Preferences. Worker calls retain `--role`, their three notes and `AIENV_CODEX_WORKER=1`. Parent SessionStart does not run the Mac leader's bootstrap.
@@ -754,6 +756,8 @@ cmux Dock の「Project」／「Task」枠の詳細＝Vault の `Decisions/2026-
 今の会話のモードを変えるときは `python3 team/executor/session_mode.py switch <solo|lean|team>` を実行します。その会話の分だけを記録し（`~/.claude/logs/session-mode/`）、切り替え先の決まりを表示します。新しい会話は、配役表の `team_mode` で始まります。
 
 Claude Code では、発言のたびに `team/connect/claude-code/worklist-remind.sh` が、その会話の作業一覧（`~/.claude/logs/worklist/<会話の番号>.md`）の残りも AI に渡します。作業を1つ終えただけで全体の区切りと取り違えないようにするためです。`## 全部終わってから` の下に書いたこと（push など）は、上が全部終わってから本人に頼みます。全部終わった一覧は、次の発言のときに `done/` へ移り、次の作業は新しい一覧で始まります。`AIENV_WORKLIST_KEEP_DAYS`（既定30日）より古い一覧は消えます。
+
+このリポジトリと `dotfiles` は実環境へ直接つながっているので、`install-main.sh` は両方に `pre-commit` フック（`core/connect/git/live-commit-guard.sh`）も入れます。AI は元のフォルダでは直接コミットできず、別の `git worktree` で直してから取り込みます。人のコミットには影響しません。
 
 ### 切り離したプロジェクトリーダー（段階1・メイン機）
 
