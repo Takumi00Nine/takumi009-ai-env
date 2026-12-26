@@ -77,7 +77,6 @@ part	usage/assembly/com.takumi009.usage-fetch.plist	usage	assembly	-	-	LaunchAge
 # ===== Notify =====
 part	notify/executor/notify.sh	notify	executor	-	notify.send	口（呼出と応答を受ける）	-	-
 part	notify/connect/macos/deliver.sh	notify	connect	macos	-	macOS 通知の送り手	-	-
-part	notify/connect/cmux/deliver.sh	notify	connect	cmux	-	cmux 通知の送り手（CODE27 の発話は cmux 設定の連鎖）	-	-
 part	notify/connect/code27/deliver.sh	notify	connect	code27	-	CODE27 取次の消去（応答だけ）	answer	-
 
 # ===== Dock =====
@@ -88,7 +87,6 @@ part	dock/executor/lib-cmux-workspace.sh	dock	executor	-	-	共有 lib	-	-
 part	dock/executor/lib-model-view.sh	dock	executor	-	-	共有 lib	-	-
 part	dock/executor/lib-vault-tasks.sh	dock	executor	-	-	共有 lib	-	-
 part	dock/executor/dock-pane-resolve.sh	dock	executor	-	-	対応表注入（UserPromptSubmit）	-	link:$HOME/.claude/hooks/dock-pane-resolve.sh
-part	dock/executor/declare-state.sh	dock	executor	-	dock.declare-state	合成器の寄与（枠 declare6）	-	-
 
 # ===== Core =====
 part	core/executor/pid-lock.sh	core	executor	-	-	排他ロック	-	-
@@ -153,7 +151,6 @@ suite	tests/test-cmux-next-model.sh	dock	-	-	-	-	-	-
 suite	tests/test-cmux-task-declare.sh	dock	-	-	-	-	-	-
 suite	tests/test-cmux-task-model.sh	dock	-	-	-	-	-	-
 suite	tests/test-notify.sh	notify	-	-	-	-	-	-
-suite	tests/test-declare-state.sh	dock	-	-	-	-	-	-
 suite	tests/test-dock-pane-resolve.sh	dock	-	-	-	-	-	-
 suite	tests/test-code27-call-clear.sh	core	-	-	-	-	-	-
 suite	tests/test-audit.sh	core	-	-	-	-	-	-
@@ -172,7 +169,6 @@ suite	tests/test-update-sub.sh	core	-	-	-	-	-	-
 suite	tests/test-with-dotfiles.sh	core	-	-	-	-	-	-
 
 # ===== Notify 所在（本人を呼ぶ箇所・FR-7。提供元列＝発する側は `-`・下流の取次は届け先名） =====
-notify	Vault:Preferences/cmux-notifications.md	notify	-	-	-	規則ノート（repo 外・発する側＝口を呼ぶ）	-	-
 notify	team/connect/codex/project-leader.py	notify	-	-	-	親の報告終了を既存の口へ渡す（在席を問わない）	-	-
 notify	Vault:Preferences/core-conduct.md	notify	-	-	-	規則ノート（repo 外・発する側＝口を呼ぶ）	-	-
 notify	Vault:Preferences/coding-delegation.md	notify	-	-	-	規則ノート（repo 外・発する側＝口を呼ぶ）	-	-

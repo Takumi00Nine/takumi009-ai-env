@@ -96,25 +96,24 @@ role.leader: configured model=test
     def trust(self):
         trust_codex_recall(self.home)
 
-    def test_cmux_group_zero_keeps_fixed_trust(self):
-        # HEAD の実定義と実環境で照合済みのハッシュを固定の正解にする。
-        fixture = json.loads((repo / 'tests/fixtures/recall/codex-cmux-head.json').read_text())
+    def test_install_keeps_real_trust(self):
+        # 今の登録と、Codex が承認時に書いた実際のハッシュを固定の正解にする。
+        fixture = json.loads((repo / 'tests/fixtures/recall/codex-trusted-hook.json').read_text())
         source = self.home / '.codex/hooks.json'
         before = source.read_text()
         group = json.loads(before)['hooks']['UserPromptSubmit'][0]
-        group['hooks'][0].pop('statusMessage')  # 固定の正解は名前を付ける前の定義で照合したもの。
         self.assertEqual(group, fixture['group'])
         self.assertEqual(health.codex_hook_hash(group, group['hooks'][0]), fixture['trusted_hash'])
         key = f'{source}:user_prompt_submit:0:0'
         config = self.home / '.codex/config.toml'
-        with config.open('a') as out:
-            out.write(f'\n[hooks.state.{json.dumps(key)}]\nenabled = false\ntrusted_hash = '
-                      + json.dumps(fixture['trusted_hash']) + '\n')
+        line = 'trusted_hash = ' + json.dumps(fixture['trusted_hash'])
+        self.assertEqual(config.read_text().count(line), 1)  # 見本の作り方も実際の値と一致する。
+        config.write_text(config.read_text().replace(line, line + '\nenabled = true'))
         installed = self.run_cmd(['bash', str(repo / 'core/assembly/install-main.sh')])
         self.assertEqual(installed.returncode, 0, installed.stderr[-300:])
         self.assertEqual(source.read_text(), before)
         self.assertEqual(tomllib.loads(config.read_text())['hooks']['state'][key],
-                         {'enabled': False, 'trusted_hash': fixture['trusted_hash']})
+                         {'enabled': True, 'trusted_hash': fixture['trusted_hash']})
         with patch.dict(os.environ, self.env, clear=True):
             self.assertEqual(health.recall_connections()['codex'], None)
 
@@ -199,7 +198,7 @@ role.leader: configured model=test
         hook.symlink_to(relocated / 'ai-brain/executor/vault-recall.sh')
         groups = json.loads(source.read_text())['hooks']['UserPromptSubmit']
         prompt = '安全柵のテストを減らす'
-        for group in groups[1:]:
+        for group in groups:
             command = group['hooks'][0]['command']
             self.assertNotIn('.claude', command)
             result = self.run_cmd(['bash', '-c', command], json.dumps({

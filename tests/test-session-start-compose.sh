@@ -54,9 +54,9 @@ slot() {
   printf '%s\n' "$SESSION_JSON" | hook_env bash "$e" --slots 2>/dev/null | jq -r --arg k "$2" '.slots[$k]'
 }
 render_expected() {
-  local o m d5 d6 hold hs pw
+  local o m d5 hold hs pw
   o="$(slot team.session-status opening)"; m="$(slot ai-brain.bootstrap must-read)"
-  d5="$(slot team.session-status directive5)"; d6="$(slot dock.declare-state declare6)"
+  d5="$(slot team.session-status directive5)"
   hold="$(slot team.session-status role-hold)"; hs="$(slot ai-brain.bootstrap health)"
   pw="$(slot team.session-status profile-warning)"
   printf '%s' "【セッション開始ブートストラップ｜ハーネス強制注入】
@@ -65,7 +65,6 @@ ${o}
 
 ${m}
 ${d5}
-${d6}
 ${hold:+
 ${hold}}
 

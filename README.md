@@ -66,7 +66,6 @@ takumi009-ai-env/
 │   ├── executor/                  # notify.sh (the mouth: takes every call/answer and hands it to the senders the ledger routes it to)
 │   └── connect/                   # one sender (deliver.sh) per destination; which notices it takes = the ledger's "notices" column
 │       ├── macos/                 # deliver.sh (macOS notification)
-│       ├── cmux/                  # deliver.sh (cmux notification; CODE27 speaks via the cmux settings' own hook chain)
 │       └── code27/                # deliver.sh (clears the CODE27 call — answers only)
 ├── dock/                          # Supply side for the cmux Dock (drawing lives in the separate dotfiles repo)
 │   └── executor/                   # cmux-next-model.sh, cmux-task-model.sh, cmux-task-declare.sh, dock-pane-resolve.sh, shared libs
@@ -221,7 +220,7 @@ cmux Dock's "Project"/"Task" panes — details = `Decisions/2026-09-15-cmux-dock
 
 #### Declaring the project for a cmux workspace (`dock/executor/cmux-task-declare.sh`)
 
-The "Task" pane shows the Tasks section of the project declared for the **focused cmux workspace**. Declare once per workspace with `~/Workspace/Tools/takumi009-ai-env/dock/executor/cmux-task-declare.sh set <slug>` (the leader runs it, never the hook). The declaration is keyed by the workspace UUID, which cmux keeps across restarts: after a cmux restart the declaration is still alive in the same (restored) workspace, so nothing needs to be re-declared there. A new workspace (freshly opened, or not restored) starts undeclared — the SessionStart injection (the `declare6` line contributed by the Dock declaration-state part, shown through the `bootstrap-vault.sh`-registered composer) shows the declaration state of the calling workspace (`宣言済み: <slug>` / `未宣言` / `宣言状態 不明`, plus `宣言記録破損` when the record file is unreadable), so read that line and declare once when it says `未宣言`. `list` / `unset` / `prune` are the other subcommands (the weekly maintenance runs `prune`).
+The "Task" pane shows the Tasks section of the project declared for the **focused cmux workspace**. Declare once per workspace with `~/Workspace/Tools/takumi009-ai-env/dock/executor/cmux-task-declare.sh set <slug>` (you run it when you want it; AI work does not use it). The declaration is keyed by the workspace UUID, which cmux keeps across restarts: after a cmux restart the declaration is still alive in the same (restored) workspace, so nothing needs to be re-declared there. A new workspace (freshly opened, or not restored) starts undeclared; declare once when you want its tasks shown. `list` / `unset` / `prune` are the other subcommands (the weekly maintenance runs `prune`).
 
 ### Must-read notes and modes
 
@@ -579,7 +578,6 @@ takumi009-ai-env/
 │   ├── executor/                  # notify.sh（口＝呼出・応答を受け、台帳が引く送り手へ渡す）
 │   └── connect/                   # 届け先ごとの送り手（deliver.sh）。受ける知らせ＝台帳の「知らせ」列
 │       ├── macos/                 # deliver.sh（macOS 通知）
-│       ├── cmux/                  # deliver.sh（cmux 通知。CODE27 の発話は cmux 設定のフックの連鎖）
 │       └── code27/                # deliver.sh（CODE27 の呼出の消去＝応答だけ）
 ├── dock/                          # cmux Dock への供給側（描画は別リポジトリ dotfiles）
 │   └── executor/                   # cmux-next-model.sh・cmux-task-model.sh・cmux-task-declare.sh・dock-pane-resolve.sh・共有 lib
@@ -743,7 +741,7 @@ cmux Dock の「Project」／「Task」枠の詳細＝Vault の `Decisions/2026-
 
 #### 案件宣言の使い方（`dock/executor/cmux-task-declare.sh`）
 
-「Task」枠は、**フォーカス中の cmux ワークスペース**に宣言された案件の Tasks 節を出す。宣言はワークスペースごとに 1 回＝`~/Workspace/Tools/takumi009-ai-env/dock/executor/cmux-task-declare.sh set <slug>`（実行はリーダー。フックは呼ばない）。宣言の鍵はワークスペースの UUID で、cmux は再起動を越えて UUID を保持する＝**cmux の再起動後も同じワークスペースでは宣言が生きている**ので、そこでは宣言し直さなくてよい。新しいワークスペース（新規に開いた・復元されなかった）は未宣言から始まる＝SessionStart の注入文（`bootstrap-vault.sh` の登録名で動く合成器が組む、Dock の宣言状態の寄与＝⑥の行）が呼び出し元ワークスペースの**宣言状態**（`宣言済み: <slug>`／`未宣言`／`宣言状態 不明`・記録が読めないときは `宣言記録破損` も）を出すので、その行を見て `未宣言` なら 1 回宣言する。他のサブコマンド＝`list`／`unset`／`prune`（週次メンテが `prune` を実行する）。
+「Task」枠は、**フォーカス中の cmux ワークスペース**に宣言された案件の Tasks 節を出す。宣言はワークスペースごとに 1 回＝`~/Workspace/Tools/takumi009-ai-env/dock/executor/cmux-task-declare.sh set <slug>`（使いたいときに本人が実行する。AI の作業では使わない）。宣言の鍵はワークスペースの UUID で、cmux は再起動を越えて UUID を保持する＝**cmux の再起動後も同じワークスペースでは宣言が生きている**ので、そこでは宣言し直さなくてよい。新しいワークスペース（新規に開いた・復元されなかった）は未宣言から始まるので、表示したいときに 1 回宣言する。他のサブコマンド＝`list`／`unset`／`prune`（週次メンテが `prune` を実行する）。
 
 ### 必読ノートとモード
 

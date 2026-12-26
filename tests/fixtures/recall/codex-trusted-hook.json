@@ -1,0 +1,13 @@
+{
+  "group": {
+    "hooks": [
+      {
+        "type": "command",
+        "command": "$HOME/.codex/hooks/vault-recall.sh --leader codex",
+        "timeout": 5,
+        "statusMessage": "関係する過去の記録を出す"
+      }
+    ]
+  },
+  "trusted_hash": "sha256:28fe9caee80c80311e3580ad0dbd05d0f1d9d7e42fcb6c3f3a9a5b1ffe2aca59"
+}

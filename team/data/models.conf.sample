@@ -100,66 +100,66 @@ effort=medium
 #  2026-09-10確認）。xhighはモデル依存かつ運用上不使用（2026-08-07決定）、
 #  max/ultraはアプリ側の段階でconfig値ではないため定義しない
 # =====================================================================
-# GPT-6 Astra。OpenAI公式説明＝コード・アプリ・研究にまたがる複雑な作業に
+# GPT-6.3 Astra。OpenAI公式説明＝コード・アプリ・研究にまたがる複雑な作業に
 # 最も対応できる上位モデル（advanced reasoning・computer use・高い判断力）。
 # 用途はデザイン系案件の上流工程限定（2026-09-05決定。一次レビューの既定は
 # Solのまま切り替えない）
 [codex-astra-high]
 provider=external
 execution=external-cli
-model=gpt-6-astra
+model=gpt-6.3-astra
 effort=high
 
 [codex-astra-medium]
 provider=external
 execution=external-cli
-model=gpt-6-astra
+model=gpt-6.3-astra
 effort=medium
 
 [codex-astra-low]
 provider=external
 execution=external-cli
-model=gpt-6-astra
+model=gpt-6.3-astra
 effort=low
 
-# GPT-6.1 Sol（2026-09-29発表）。一次レビュー・bounded taskの実装委任向け。
+# GPT-6.2 Sol（2026-11-17発表）。一次レビュー・bounded taskの実装委任向け。
 # 特性はVault Preferences/model-catalogを見る
 [codex-sol-high]
 provider=external
 execution=external-cli
-model=gpt-6.1-sol
+model=gpt-6.2-sol
 effort=high
 
 [codex-sol-medium]
 provider=external
 execution=external-cli
-model=gpt-6.1-sol
+model=gpt-6.2-sol
 effort=medium
 
 [codex-sol-low]
 provider=external
 execution=external-cli
-model=gpt-6.1-sol
+model=gpt-6.2-sol
 effort=low
 
-# GPT-5.6 Terra。OpenAI公式説明＝日常作業向けのバランス型モデル（GPT-5.5
-# 相当の性能をより低コストで）。定型的な日常作業の実務的な起点
+# GPT-6.1 Terra（2026-10-26発表）。OpenAI公式説明＝速く効率のよいモデル（画像の理解・
+# 画面操作・自然な文章向き）。GPT-5.6 Terra は2026-12-23にCodexから引退
 [codex-terra-high]
 provider=external
 execution=external-cli
-model=gpt-5.6-terra
+model=gpt-6.1-terra
 effort=high
 
 [codex-terra-medium]
 provider=external
 execution=external-cli
-model=gpt-5.6-terra
+model=gpt-6.1-terra
 effort=medium
 
 [codex-terra-low]
 provider=external
 execution=external-cli
-model=gpt-5.6-terra
+model=gpt-6.1-terra
 effort=low
 
 # GPT-6 Luna（2026-09-22 リリース）。抽出・分類・構造化要約など定型の大量処理向け。

@@ -29,12 +29,11 @@ with tempfile.TemporaryDirectory(prefix='project-leader-test-') as temporary:
     notes = 'absolute-rules core-conduct core-workflow coding-delegation worker-role-prompts vault-operation codex-exec-worker session-handoff project-tasks-format mode-team'.split()
     for name in notes:
         (prefs / (name + '.md')).write_text('fixture ' + name)
-    # Only the notification mouth may call cmux; any screen operation fails.
-    (binary / 'cmux').write_text('''#!/bin/sh
-if [ "$1" = notify ]; then printf '%s\\n' "$3" >> "$HOME/notices"; exit 0; fi
-exit 9
+    # Any cmux operation fails; the notification mouth uses the fake osascript.
+    (binary / 'cmux').write_text('#!/bin/sh\nexit 9\n')
+    (binary / 'osascript').write_text('''#!/bin/sh
+{ printf '%s' "$*" | tr '\\n' ' '; echo; } >> "$HOME/notices"
 ''')
-    (binary / 'osascript').write_text('#!/bin/sh\nexit 0\n')
     (binary / 'launchctl').write_text('#!/bin/sh\nexit 0\n')
     (binary / 'codex').write_text('''#!/usr/bin/env python3
 import json, os, pathlib, subprocess, sys, time
@@ -87,7 +86,7 @@ sys.exit(3 if (root / 'error').exists() else 0)
     # The production ledger has no destinations (2026-11-20); check delivery through a routed copy.
     rows = [line.split('\t') for line in (repo / 'core/data/ledger.tsv').read_text().splitlines()]
     for row in rows:
-        if row[0] == 'part' and row[2:5] == ['notify', 'connect', 'cmux']:
+        if row[0] == 'part' and row[2:5] == ['notify', 'connect', 'macos']:
             row[7] = 'call.ask'
     routed = root / 'routed.tsv'
     routed.write_text(''.join('\t'.join(row) + '\n' for row in rows))
@@ -234,7 +233,6 @@ sys.exit(3 if (root / 'error').exists() else 0)
 
     # Notification failure leaves the saved report collectable on the next turn.
     (root / 'recover-ok').unlink()
-    (binary / 'cmux').write_text('#!/bin/sh\nexit 1\n')
     no_dest = root / 'no-dest.tsv'
     no_dest.write_text('\n'.join(line for line in (repo / 'core/data/ledger.tsv').read_text().splitlines()
                                  if not (line.startswith('part\t') and '\tnotify\tconnect\t' in line)) + '\n')

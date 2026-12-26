@@ -2,8 +2,7 @@
 # §21・C-11）と宣言記録の読み手（v6・設計 §41.3.2 案 A (b)・A-v6-2）、
 # 宣言先解決部品（v7・設計 §42.4・D-v7-6＝focused 解決と記録の破損判定兼引き）。
 # cmux-task-model.sh（Task 供給側 `--list`／`--frame`）・cmux-next-model.sh
-# （Project 供給側 `--focus`）・cmux-task-declare.sh（宣言 CLI）・
-# core/connect/claude-code/session-start-compose.sh（SessionStart の ⑥＝宣言状態）から source
+# （Project 供給側 `--focus`）・cmux-task-declare.sh（宣言 CLI）から source
 # される。単体では実行しない（関数定義と検査式の定数だけ、副作用なし）。
 # lib は環境変数を読まない。上書き値・cmux 実体・タイムアウト・記録ファイルの
 # パスは呼び出し側が引数で渡す（設計 §1.4）。

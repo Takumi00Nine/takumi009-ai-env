@@ -71,7 +71,7 @@
 # 退役した＝profile.md を直接編集して再実行する）。
 #
 # Python requirement: `install-main.sh` requires Python 3.11+ with `tomllib` for TOML parsing and `json` for settings generation. Both normal and dry-run execution check these modules before changing any settings; the Python supplied by Xcode Command Line Tools may be too old.
-# Language runtimes including Python itself aren't managed via brew in this environment (see `anyenv-runtime-management` in the Vault), so it's intentionally not listed in the Brewfile.
+# Language runtimes including Python itself aren't managed via brew in this environment (see `dev-environment` in the Vault), so it's intentionally not listed in the Brewfile.
 #
 # Role definitions (moved from README "About vault-public/" 2026-09-19, verbatim; paths updated for the v1.1 component split 2026-10-03): Role definitions (`~/.claude/agents/<role>.md`, one per role under `team/rules/agents/*.md` in the repo) are symlinks straight into the repo, like the other symlinked destinations above — there is no per-role frontmatter generation.
 #

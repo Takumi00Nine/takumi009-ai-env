@@ -29,12 +29,11 @@ LEDGER_TOOL="$REPO_ROOT/core/assembly/ledger-tool.sh"
 
 # 配置表（設計定数）: 寄与の鍵（配置表に最初に現れる順＝起動順）と、その鍵から受け取る枠名。
 # 枠の並び・固定文・区切りは末尾の heredoc（基準＝分割前の読込の注入文の骨格）。
-CONTRIBUTOR_KEYS="team.session-status ai-brain.bootstrap dock.declare-state"
+CONTRIBUTOR_KEYS="team.session-status ai-brain.bootstrap"
 slots_of() {
   case "$1" in
     team.session-status) echo "opening directive5 role-hold profile-warning" ;;
     ai-brain.bootstrap)  echo "must-read health" ;;
-    dock.declare-state)  echo "declare6" ;;
   esac
 }
 
@@ -87,7 +86,7 @@ warn_line() {
 }
 
 # 枠の文＝SLOT_<枠名の - を _ に>。省いた寄与の枠は空のまま。
-SLOT_opening=""; SLOT_must_read=""; SLOT_directive5=""; SLOT_declare6=""
+SLOT_opening=""; SLOT_must_read=""; SLOT_directive5=""
 SLOT_role_hold=""; SLOT_health=""; SLOT_profile_warning=""
 for key in $CONTRIBUTOR_KEYS; do
   found="$(bash "$LEDGER_TOOL" lookup "$key" 2>&1)"; rc=$?
@@ -128,7 +127,6 @@ ${SLOT_opening}
 
 ${SLOT_must_read}
 ${SLOT_directive5}
-${SLOT_declare6}
 ${SLOT_role_hold:+
 ${SLOT_role_hold}}
 

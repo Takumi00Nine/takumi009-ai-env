@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # 段階1の独立した受入確認。README の版1 CLI/記録契約を使う。
 # 体制節と締め済みノートは資料突合用の入力。転記をCLIへ要求しない。
-# 実モデルの承認遵守・Vault分担・cmux送達は実環境確認へ。
+# 実モデルの承認遵守・Vault分担は実環境確認へ。
 # 実行: bash tests/test-project-leader-acceptance.sh
 set -uo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -38,11 +38,11 @@ class Fixture:
         self.note.write_text('## 目的\nfixture goal\n## Tasks\n', encoding='utf-8')
         for name in notes:
             (self.prefs / (name + '.md')).write_text('fixture reference', encoding='utf-8')
-        # Any cmux screen operation fails: the parent needs no screen.
-        # The real notify mouth uses this fake cmux; all other destinations are omitted.
-        self.executable('cmux', '''#!/bin/sh
-if [ "$1" = notify ]; then printf '%s\\n' "$*" >> "$ACCEPT_ROOT/notices"; exit 0; fi
-exit 9
+        # Any cmux operation fails: the parent needs no screen.
+        # The real notify mouth uses this fake osascript; all other destinations are omitted.
+        self.executable('cmux', '#!/bin/sh\nexit 9\n')
+        self.executable('osascript', '''#!/bin/sh
+printf '%s\\n' "$*" >> "$ACCEPT_ROOT/notices"
 ''')
         self.executable('codex', '''#!/usr/bin/env python3
 import json, os, pathlib, subprocess, sys
@@ -64,7 +64,7 @@ pathlib.Path(sys.argv[sys.argv.index('-o') + 1]).write_text('fixture final respo
         for line in (repo / 'core/data/ledger.tsv').read_text().splitlines():
             row = line.split('\t')
             if row[0] == 'part' and row[2:4] == ['notify', 'connect']:
-                if row[4] != 'cmux':
+                if row[4] != 'macos':
                     continue
                 row[7] = 'call.ask'
             rows.append('\t'.join(row))

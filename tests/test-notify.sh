@@ -20,22 +20,24 @@ assert_eq() { if [[ "$2" == "$3" ]]; then pass "$1"; else fail_case "$1 (expecte
 WORK="$(mktemp -d)" || exit 1
 trap 'chmod -R u+rwx "$WORK" 2>/dev/null; rm -rf "$WORK"' EXIT
 STUB="$WORK/stub"
-lf_mk_fx6 "$STUB"                      # 偽 launchctl・osascript・cmux（calls.log へ記録）
+lf_mk_fx6 "$STUB"                      # 偽 launchctl・osascript（calls.log へ記録）
 export HOME="$WORK/home" PATH="$STUB:$PATH"
 mkdir -p "$HOME"
 NOTIFY_LOG="$HOME/.claude/logs/notify.tsv"
 # 本番の台帳は届け先なし（2026-11-20 本人決定＝通知は Claude アプリだけ）。配送の仕組みは経路つきの写しで確かめる。
-awk -F '\t' -v OFS='\t' '$1=="part" && $5=="cmux" {$8="call.ask"} $1=="part" && $5=="macos" {$8="call.alert,call.usage"} {print}' "$LEDGER_REAL" > "$WORK/routed.tsv"
+awk -F '\t' -v OFS='\t' '$1=="part" && $5=="macos" {$8="call.alert,call.usage"} {print}' "$LEDGER_REAL" > "$WORK/routed.tsv"
+printf 'part\ttests/fixtures/zz-dest/connect/deliver.sh\tnotify\tconnect\tzz-dest\t-\t見本の送り手\tcall.ask\t-\n' >> "$WORK/routed.tsv"
+export ZZ_DEST_LOG="$WORK/zz-dest.log"
 export AIENV_LEDGER="$WORK/routed.tsv"
 
 echo "=== 口から呼出が各届け先へ届く ==="
 rc=0
-ZZ_DEST_LOG="$WORK/unused.log" "$NOTIFY" call ask "テスト題" "テスト本文" >/dev/null 2>&1 || rc=$?
+"$NOTIFY" call ask "テスト題" "テスト本文" >/dev/null 2>&1 || rc=$?
 assert_eq "口の呼出が成功" 0 "$rc"
 "$NOTIFY" call alert "テスト題" "テスト本文" >/dev/null 2>&1
-if grep -q 'cmux notify' "$STUB/calls.log" && grep -q 'osascript' "$STUB/calls.log"; then
-  pass "cmux と macOS の両方へ届く"
-else fail_case "cmux と macOS の両方へ届く"; fi
+if [ -s "$ZZ_DEST_LOG" ] && grep -q 'osascript' "$STUB/calls.log"; then
+  pass "見本の届け先と macOS の両方へ届く"
+else fail_case "見本の届け先と macOS の両方へ届く"; fi
 
 echo "=== 応答は CODE27 へ届く ==="
 rc=0
@@ -50,19 +52,19 @@ if [ "$rc" -ne 0 ] && grep -q 'no-dest' "$NOTIFY_LOG"; then pass "届け先な�
 
 echo "=== 一方が無応答でも他へ届く ==="
 HANG_STUB="$WORK/hang-stub"; mkdir -p "$HANG_STUB"
-printf '#!/bin/bash\nsleep 30\n' > "$HANG_STUB/cmux"
-chmod +x "$HANG_STUB/cmux"
-rm -f "$STUB/calls.log" "$NOTIFY_LOG"
+printf '#!/bin/bash\nsleep 30\n' > "$HANG_STUB/osascript"
+chmod +x "$HANG_STUB/osascript"
+rm -f "$ZZ_DEST_LOG" "$NOTIFY_LOG"
 awk -F '\t' -v OFS='\t' '$1=="part" && $5=="macos" {$8="call.ask"} {print}' "$WORK/routed.tsv" > "$WORK/two-dest.tsv"
-PATH="$HANG_STUB:$PATH" AIENV_LEDGER="$WORK/two-dest.tsv" AIENV_NOTIFY_WAIT_SECS=1 ZZ_DEST_LOG="$WORK/unused.log" "$NOTIFY" call ask 題 本文 >/dev/null 2>&1
-if grep -q osascript "$STUB/calls.log"; then pass "cmux 無応答でも macOS へ届く"; else fail_case "cmux 無応答でも macOS へ届く"; fi
-if grep -q cmux "$NOTIFY_LOG" && grep -q timeout "$NOTIFY_LOG"; then pass "無応答を記録して戻る"; else fail_case "無応答を記録して戻る"; fi
+PATH="$HANG_STUB:$PATH" AIENV_LEDGER="$WORK/two-dest.tsv" AIENV_NOTIFY_WAIT_SECS=1 "$NOTIFY" call ask 題 本文 >/dev/null 2>&1
+if [ -s "$ZZ_DEST_LOG" ]; then pass "macOS 無応答でも見本の届け先へ届く"; else fail_case "macOS 無応答でも見本の届け先へ届く"; fi
+if grep -q macos "$NOTIFY_LOG" && grep -q timeout "$NOTIFY_LOG"; then pass "無応答を記録して戻る"; else fail_case "無応答を記録して戻る"; fi
 
-echo "=== 本番の台帳は cmux・macOS へ送らない ==="
+echo "=== 本番の台帳は macOS へ送らない ==="
 rm -f "$STUB/calls.log"
 rc=0
 AIENV_LEDGER="$LEDGER_REAL" "$NOTIFY" call alert 題 本文 >/dev/null 2>&1 || rc=$?
-if [ "$rc" -ne 0 ] && ! grep -qE 'cmux notify|osascript' "$STUB/calls.log" 2>/dev/null; then pass "本番の台帳では届け先なし"; else fail_case "本番の台帳では届け先なし"; fi
+if [ "$rc" -ne 0 ] && ! grep -q 'osascript' "$STUB/calls.log" 2>/dev/null; then pass "本番の台帳では届け先なし"; else fail_case "本番の台帳では届け先なし"; fi
 
 echo "=== summary: $PASS passed, $FAIL failed ==="
 [[ "$FAIL" -eq 0 ]]

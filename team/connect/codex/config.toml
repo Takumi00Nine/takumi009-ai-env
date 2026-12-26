@@ -22,11 +22,11 @@ service_tier = "default"
 approval_policy = "never"
 
 # DISABLED 2026-07-05（ユーザー指定＝Codex のターン終了ごとの通知がうるさい。
-# 通知運用は「判断・レビュー待ちのみ」に統一＝Vault Preferences/cmux-notifications。
+# 通知運用は「判断・レビュー待ちのみ」に統一＝Vault Preferences/core-conduct §1。
 # 戻すときはこの行の先頭 # を外す。パスは Codex.app 同梱の Computer Use クライアント。）
 # notify = ["__AIENV_HOME__/.codex/computer-use/Codex Computer Use.app/Contents/SharedSupport/SkyComputerUseClient.app/Contents/MacOS/SkyComputerUseClient", "turn-ended"]
 
-model = "gpt-6.1-sol"
+model = "gpt-6.2-sol"
 model_reasoning_effort = "medium"
 # 値は core/assembly/settings.json の AIENV_WORKER_COMPACT_WINDOW（マックリーダー以外の値）。installer が数値へ展開する。
 model_auto_compact_token_limit = __AIENV_WORKER_COMPACT_WINDOW__
