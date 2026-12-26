@@ -4,6 +4,7 @@ updated: 2026-12-26
 tags: [preference, delegation, agent-teams, subagent, roles]
 project: meta
 related:
+  - "[[Decisions/2026-12-26-role-notes-injection]]"
   - "[[Decisions/2026-11-01-agents-md-no-rules]]"
   - "[[Decisions/2026-09-10-leader-free-model-choice]]"
   - "[[Decisions/2026-09-16-rules-bind-to-roles-not-models]]"
@@ -60,10 +61,10 @@ aliases:
 
 ## 職種定義を新設・改訂するとき
 - 全職種共通の決まりは [[Preferences/core-worker]]、文書の分割は [[Preferences/coding-doc-style]] に置き、職種ノートへ複製しない。職種ノートには固有の仕事・入力・権限・出力形式だけを置く。
-- Claude の `agents/<職種名>.md` の本文は、`~/Data/obsidian/Preferences/absolute-rules.md`・`core-worker.md`・`worker-role-<職種名>.md` を着手前に全文読む参照だけにする。識別情報・短い用途説明・既存のツール宣言は維持する。
+- Claude の `agents/<職種名>.md` の本文は、`~/Data/obsidian/Preferences/absolute-rules.md`・`core-worker.md`・`worker-role-<職種名>.md` の本文がそろっているかを着手前に確かめ、欠けていれば全文読む、という参照だけにする（全文は開始時のフックが渡す＝[[Decisions/2026-12-26-role-notes-injection]]）。識別情報・短い用途説明・既存のツール宣言は維持する。
 - 成果物を保存する職種には書込手段を与える。Claude のときは `tools:` に `Edit, Write` を含める。
 - Claude の定義は installer が `~/.claude/agents/` へ配る。effort は配役表の候補からラッパーが `--effort` で渡す。素材を commit・push し、サブ機は `update-sub.sh` で再生成する。反映はリーダーの新しいターン開始時。
-- Codex は `--role <職種名>` を初回・継続とも指定する。ラッパーが上記3ノートの全文読込指示を自動で付ける。継続は同じ職種を指定し、改役は新規起動する。職種本文を `--developer-instructions` に複写して渡さない。
+- Codex は `--role <職種名>` を初回・継続とも指定する。上記3ノートの全文は開始時のフックが渡し、ラッパーは「欠けていれば全文読む」の1行を付ける。継続は同じ職種を指定し、改役は新規起動する。職種本文を `--developer-instructions` に複写して渡さない。
 
 ## リーダーが spawn 時に必ず渡すもの（定義には書けないタスク固有分）
 1. 背景と目的（会話履歴は引き継がれない前提で書く）
@@ -74,7 +75,7 @@ aliases:
 6. ツール境界を明示する。Claude Code のとき：Web調査だけで足りるタスクは**「Bash/gh 不使用・WebFetch で読む」を明示**（ワーカーの許可リスト外コマンドは承認プロンプトがユーザーへ飛び、作業も止まるため）
 
 7. **配役の指定＝正本は配役表**。配役表の候補からリーダーが選ぶ。選択・起動条件は [[Preferences/core-workflow]] §1 spawn条文に従う。属性の正本はモデル定義ファイル（[[Preferences/model-definitions-sample]]）。名前だけを実効モデルの証拠にしない。判断材料は [[Preferences/model-catalog]] と【使用率】ブロック。子が Claude のとき：ラッパーには選んだ候補の定義名を `--model-def` で渡す。`resolve-candidate` の手動実行は配役表外を名前無しで起動するときだけ。名前は付けない（名前付きの例外時のみ後述の命名規則）。子が Codex のとき：external-cli の既存 `CODEX_ARGS` を所定のラッパーへ渡し、選んだ候補のモデルと effort を `--model`・`--effort` で指定する。
-8. **ラッパー経路は1回の呼び出し＝1依頼**。職種定義と依頼文ファイル（`--prompt-file`）を同時に渡し、起動プロンプトを別に書かない。必読ノートへの参照は職種定義とラッパーが付ける。
+8. **ラッパー経路は1回の呼び出し＝1依頼**。職種定義と依頼文ファイル（`--prompt-file`）を同時に渡し、起動プロンプトを別に書かない。必読ノートの全文は開始時のフックが渡し、欠けたときに読む指示は職種定義とラッパーが付ける。
 9. **個体は巡ごとに入れ替える（文脈上限・2026-09-16 本人決定）**: 既定は新規起動（継続はリーダーが明示したときだけ）。状態メモは毎回の成果物（検討経緯）に書く（旧個体へ書かせる手順は不要）。①検証の巡の区切りで、指摘の反映は**同じ職種の新個体**に「成果物＋指摘リスト」を渡して始める（差し戻し先は「同じロール」であって「同じ個体」ではない） ②巡の途中でも文脈が目安 20〜30 万トークンを超えたら同じ手順で切る ④残りが数回で終わる作業は切らない ⑤会話履歴は引き継がない（成果物が状態の正本）。理由と実測＝[[Decisions/2026-09-16-worker-context-recycle]]・[[Knowledge/usage-cost-drivers-2026-09]]。Codex・Claude Code のラッパー経路のとき：継続は `--resume`。
 
 **モデル指定は「受理された」ことと「意図どおり解決された」ことは別**（詳細＝[[Knowledge/model-param-accepted-vs-resolved]]）。ピン留め効果が未検証の指定経路（例: settings.json 単体経由）ではエイリアス指定を避け、疑わしければ本人へ確認する。Claude Code のとき：実効モデルの確認手段: リーダー行＝`/status`・ワーカー行（named/cmux・in-process とも）＝ワーカー別トランスクリプトの `model` フィールドが正本。ペイン先頭のモデル表記はペイン運用時のみ存在し、in-process（既定）では無い（2026-09-02 実測）。

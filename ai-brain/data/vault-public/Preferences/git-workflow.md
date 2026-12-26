@@ -2,18 +2,22 @@
 date: 2026-06-14
 tags: [preference, git, github, security]
 project: meta
-updated: 2026-12-19
+updated: 2026-12-26
 related:
+  - "[[Decisions/2026-12-26-small-rules-merge]]"
+  - "[[Decisions/2026-11-01-rule-relaxation]]"
+  - "[[Knowledge/claude-codex-usage]]"
   - "[[Preferences/ai-lab-workflow]]"
-  - "[[Preferences/readme-bilingual]]"
   - "[[Decisions/2026-09-19-commit-free-push-by-visibility]]"
 aliases:
+  - "README日英併記"
+  - "言語ナビ"
+  - "トークン権限更新URL"
   - "privateから作成"
   - "GitHub Release提案"
   - "リポジトリをpublic"
   - "push の可否"
 ---
-
 # git push運用と権限分担
 
 GitHub への commit/push の運用ルールと権限モデル。
@@ -26,7 +30,7 @@ GitHub への commit/push の運用ルールと権限モデル。
 |---|---|
 | リポジトリ作成（private） | **AI**（`gh repo create --private`） |
 | ローカル git init・リモート設定・add・commit・push | **AI** |
-| README・.gitignore・**LICENSE**・その他ドキュメント | **AI**（[[Preferences/readme-bilingual]]） |
+| README・.gitignore・**LICENSE**・その他ドキュメント | **AI**（下の「README は英語と日本語で書く」） |
 | **public化**（private→public への可視性変更） | **ユーザー**（GitHub UI または `gh repo edit --visibility public`） |
 
 ## 🚩 ルール：公開リポジトリには LICENSE を必ず含める
@@ -94,7 +98,7 @@ commit/push/private作成/force-push・`visibility=private`・visibilityの読�
 
 ## 🚩 ルール：commit は意味の区切りで切る・push は repo の可視性で分岐（push済みは書き換えない）
 
-**commit は都度確認なしで行い、意味の区切り（スライス完了・工程の締め・案件の締め・export）で切る。push は repo の可視性で分岐＝private は AI が自由に push・public は本人が判断（AI は push せず「push 待ち」を報告）。可視性は直前に `gh repo view <owner>/<repo> --json visibility` で実測する。実測は**結果（`private`／`public` の値）を読んでから**押す＝コマンドを表示・実行しただけで結果を見ずに押さない。**
+**commit は都度確認なしで行い、意味の区切り（スライス完了・工程の締め・案件の締め・export）で切る。push は repo の可視性で分岐＝private は AI が自由に push・public は本人が判断（AI は push せず、締めの報告で「push 待ち」を報告）。可視性は直前に `gh repo view <owner>/<repo> --json visibility` で実測する。実測は**結果（`private`／`public` の値）を読んでから**押す＝コマンドを表示・実行しただけで結果を見ずに押さない。**
 
 - **public repo の push 前に軽い監査を回す（2026-11-01 本人決定）**＝takumi009-ai-env は `core/executor/audit.sh --quick`（追跡ファイルの逸脱・Personal リンク・完備性）を push の直前に1回。❌ があれば push せず本人に報告。履歴全体のスキャン（引数なし）は大きな公開の前か本人が求めたときだけ。
 - **書き換えてよいのは未push 分だけ。push 済みコミット（特に `origin/main`）は書き換えない＝force-push しない。**
@@ -113,7 +117,7 @@ commit/push/private作成/force-push・`visibility=private`・visibilityの読�
 
 - **提案トリガー**：プロジェクト `status: completed` への更新時 / 公開リポジトリへの初回 push 完了時 / 「リリースしよう」「公開した」などの発言時。
 - **AI が実行する**：`gh release create <tag> --title "..." --notes "..."` で作成まで完結。
-- リリースノートは**日英バイリンガル**で書く（[[Preferences/readme-bilingual]] と同じ方針）。
+- リリースノートは**日英バイリンガル**で書く（下の「README は英語と日本語で書く」と同じ方針）。
   - 冒頭に言語ナビ：`[English](#english) | [日本語](#japanese)`
   - `## English` セクション（全文英語）→ `---` → `## 日本語` セクション（全文日本語）の2部構成。
 - 各セクションにバージョン・主要機能・必要環境・クイックスタートを含める。
@@ -133,6 +137,30 @@ commit/push/private作成/force-push・`visibility=private`・visibilityの読�
 
 **Why:** Topics がないとリポジトリが検索・発見されにくい。CLI で完結するので能動的に行う。
 
-**Note:** `github-manual-ops.md` の「Topics編集はブラウザ」はユーザーが自分で編集する場合の案内。AI は `gh repo edit --add-topic` で代行できる。
+**Note:** 下の「本人が行う GitHub の操作は URL を示す」にある Topics 編集はユーザーが自分で編集する場合の案内。AI は `gh repo edit --add-topic` で代行できる。
 
-関連: [[Preferences/github-manual-ops]] [[Preferences/coding-delegation]] [[Preferences/absolute-rules]]
+## README は英語と日本語で書く
+公開する README は英語と日本語の両方で書く。内部向けは日本語でよい。
+
+**Why:** 公開リポジトリ向けに英語が必要だが、ユーザー自身は日本語で読みたいため。
+
+### 構成
+- 公開する README は英日で同じ内容を伝える。言語ナビの有無と2言語の順序は既存の構成に合わせてよい。
+- ランタイムのバッジは、実行環境の案内が必要なときだけ任意で付ける。付けたバッジは古くなったら更新する。
+- 技術記述（フィールド名・コマンド・パス・環境変数・エンドポイント）は英日で変えない。
+
+**How to apply:** 新規作成・更新時は公開範囲と既存の構成に合わせる。
+
+## 本人が行う GitHub の操作は URL を示す
+リポジトリ作成・権限（PATスコープ/トークン）更新・設定変更など、**ユーザー自身がブラウザ等で行う必要がある操作**を案内するときは、その操作を実行できる**具体的なURLを必ず提示**する。
+
+**Why:** 手順の文章だけだと該当ページを探す手間がかかる。直接URLがあれば即操作できる。
+
+**How to apply:** 「クリックすれば操作画面に着くURL」を添える。用途別の指定URL：
+- **トークンの権限更新（permission追加）** → **https://github.com/settings/personal-access-tokens** （ユーザー指定。これを使う）
+- リポジトリ作成 → https://github.com/new
+- リポジトリの説明/Topics編集 → 対象リポジトリのトップページ右上「About」の⚙️
+
+GitHub MCP (`@modelcontextprotocol/server-github`) は repo作成・説明編集ができない等、MCPで不可能な操作はその旨も明示。トークンのenvを変えた場合はMCP再接続/再起動が必要な点も伝える。
+
+関連: [[Preferences/coding-delegation]]・[[Preferences/absolute-rules]]

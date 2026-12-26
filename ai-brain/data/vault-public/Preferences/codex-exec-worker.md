@@ -4,6 +4,7 @@ updated: 2026-12-26
 tags: [preference, codex, delegation, worker, exec]
 project: meta
 related:
+  - "[[Decisions/2026-12-26-role-notes-injection]]"
   - "[[Decisions/2026-11-01-agents-md-no-rules]]"
   - "[[Decisions/2026-11-01-rule-relaxation]]"
   - "[[Preferences/coding-delegation]]"
@@ -47,7 +48,7 @@ aliases:
 - 完了後は `--out` を読む。events の全文は読まない。
 - `--cwd` は担当範囲の絶対パスに最小化し、ホーム全体は渡さない。出力先の親ディレクトリを用意する。
 - 初回・`--resume <thread_id>` の継続とも `--role <職種名>` を指定する。継続は同じ職種、改役は新規起動にする。thread_id と終了値はラッパーの出力で確認する。
-- ラッパーは新規起動・継続とも、`~/Data/obsidian/Preferences/absolute-rules.md`・`core-worker.md`・`worker-role-<職種名>.md` を全文読む指示を自動で付ける。依頼文へ absolute-rules の参照を手で書く必要はない。
+- `~/Data/obsidian/Preferences/absolute-rules.md`・`core-worker.md`・`worker-role-<職種名>.md` の全文は、開始時のフックが渡す。ラッパーは新規起動・継続とも「そろっているかを確かめ、欠けていれば全文読む」の1行を付ける（[[Decisions/2026-12-26-role-notes-injection]]）。プロジェクトリーダーの下の内蔵ワーカーは、要約の後だけフックで渡し直されない見込みなので、自分で読み直す。依頼文へ absolute-rules の参照を手で書く必要はない。
 - 職種の本文・権限・出力形式は各 [[Preferences/worker-role-prompts|職種ノート]] を参照する。`--developer-instructions` へ職種本文を切り出して渡す運用は終了する。このオプションは個別案件の入力用に残す。
 - 依頼文には承認済み設計・担当ファイル範囲・受入条件・Vault 書込禁止を示す。受入条件は数字で合否を出せる形（何と比べるか・測り方・合格の線・頼むたびに決める直しの上限と、届かないときは止めて実測値を持ち帰ること）で書く（[[Decisions/2026-11-16-quantitative-pass-line-before-delegation]]）。新しいファイルを追加するときは、その repo の登録表（ai-env なら `core/data/ledger.tsv`）の更新も担当範囲に含める。報告の固有指定があれば添える。
 - 大きい作業は工程や成果物の区切りで分ける。継続するときはリーダーが `--resume` を明示する。

@@ -7,7 +7,6 @@ related:
   - "[[Decisions/2026-06-23-fragments-fleeting-layer]]"
   - "[[Preferences/vault-operation]]"
   - "[[Preferences/note-canvas-workflow]]"
-  - "[[Preferences/blog-writing-nudge]]"
   - "[[Knowledge/external-brain-guide]]"
   - "[[Decisions/2026-09-20-fragments-reviewed-close-command]]"
   - "[[Preferences/external-brain-maintenance-close-loop]]"

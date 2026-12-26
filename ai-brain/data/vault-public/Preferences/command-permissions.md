@@ -5,8 +5,8 @@ tags: [preference, permissions, commands, security, claude-code]
 project: meta
 related:
   - "[[Preferences/file-placement]]"
-  - "[[Preferences/mcp-global-install]]"
-  - "[[Preferences/review-open-vscode]]"
+  - "[[Preferences/dev-environment]]"
+  - "[[Preferences/coding-delegation]]"
 aliases:
   - "Auto mode許可方針"
   - "3ティア構成"
@@ -27,7 +27,7 @@ aliases:
 
 - Claude の承認モード・`deny`／`ask`／`allow`・sandbox の現行値は上記設定ファイルで確認する。Auto mode の自動判定は共通の本人ゲートの代わりにしない。
 - `allow` は定常操作の必要な範囲に絞り、bare `Bash` のような無境界の許可を置かない。Vault の書き手は [[Preferences/vault-operation]] に従う。
-- **Auto mode に肩代わりさせないもの**：機密・外部投稿の `deny`、個人ディレクトリの `ask`、公開化禁止・危険コマンドの安全ゲート、必読供給・委任経路のフック。公開化は [[Preferences/git-workflow]]、pip・ランタイムは [[Preferences/python-venv]]・[[Preferences/anyenv-runtime-management]] の規則として守る。
+- **Auto mode に肩代わりさせないもの**：機密・外部投稿の `deny`、個人ディレクトリの `ask`、公開化禁止・危険コマンドの安全ゲート、必読供給・委任経路のフック。公開化は [[Preferences/git-workflow]]、pip・ランタイムは [[Preferences/dev-environment]] の規則として守る。
 - Claude の `bash-danger-gate` はリモートパイプと HOME／ルートの一括削除を止める。保護パス（Vault・`.claude`・`.codex`・`.cmuxterm`）は、コマンドに再帰 `rm`（`-r` 等）と保護パス名が両方あれば止める（同じコマンドの別の箇所に名前が出ただけでも止まる＝そのときはコマンドを分ける）。`cat` がファイルへ書くだけの heredoc の本文は照合から除く。
 - Claude の Agent 起動・委任マーカーは [[Preferences/worker-role-prompts]]「起動形態の既定」を参照する。
 - Auto mode のリスク分析・限界・再検討トリガーは private の運用ノートで管理する。

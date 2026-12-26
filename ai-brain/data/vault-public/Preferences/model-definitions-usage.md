@@ -1,9 +1,10 @@
 ---
 date: 2026-09-18
-updated: 2026-11-01
+updated: 2026-12-26
 tags: [preference, model, catalog, quick-reference]
 project: meta
 related:
+  - "[[Decisions/2026-12-26-small-rules-merge]]"
   - "[[Preferences/model-catalog]]"
   - "[[Preferences/model-definitions-sample]]"
   - "[[Preferences/core-workflow]]"
@@ -23,7 +24,7 @@ aliases:
 本ノートは「候補列からどれを選ぶか」を1行で引くための早見表＝機械は読まない（機械可読の属性拡張は 2026-09-18 に不採用）。候補列に優先度は無く、軽い依頼では軽い候補を選び、崩れたら重い候補へ戻す。
 - fable-max は本人の明示指示があるときだけ（[[Decisions/2026-09-21-fable-max-explicit-only]]）。fable-high は上流工程の候補として現状どおり。
 - opus-* は 2026-09-23 から Opus 5.5（定義名据え置き・別名表差替え＝[[Decisions/2026-09-23-opus-5-5-adoption]]）。旧 ID `claude-opus-5` の定義は解決失敗になる。
-- sonnet-*／haiku／codex-sol-*／codex-luna-* は 2026-10-10 から新世代（Sonnet 5.5／Haiku 5.5 effort medium／GPT-6.1 Sol／GPT-6 Luna・定義名据え置き＝[[Decisions/2026-10-10-sonnet-haiku-5-5-gpt-6-1-sol-adoption]]）。旧 ID の定義は解決失敗になる。
+- sonnet-*／haiku／codex-sol-*／codex-luna-* は 2026-10-10 から新世代（Sonnet 5.5／Haiku 5.5 effort medium／GPT-6.1 Sol／GPT-6 Luna・定義名据え置き＝[[Decisions/2026-10-10-sonnet-haiku-5-5-gpt-6-1-sol-adoption]]）。codex-sol-*／codex-terra-*／codex-astra-* は 2026-12-26 から GPT-6.2 Sol／GPT-6.1 Terra／GPT-6.3 Astra（[[Decisions/2026-12-26-small-rules-merge]]）。旧 ID の定義は解決失敗になる。
 
 | 定義名 | モデル／effort | 消費する枠 | 配役表で参照する職種（2026-09-18時点） | 向く場面 |
 |---|---|---|---|---|
@@ -36,9 +37,9 @@ aliases:
 | sonnet-medium | Sonnet 5.5 / medium | Claude サブスク | implementer・researcher・operator | 通常の実装・調査（主力候補の入口） |
 | sonnet-low | Sonnet 5.5 / low | Claude サブスク | operator | 探索的調査・定型の巡回・記録 |
 | haiku | Haiku 5.5 / medium | Claude サブスク | researcher・operator | 分類・抽出・定型変換・短い執筆（初回は軽い案件で試す） |
-| codex-astra-high／medium／low | GPT-6 Astra | Codex サブスク | astra-low＝requirements-analyst・system-designer | デザイン系案件の上流工程限定（2026-09-05） |
-| codex-sol-high／medium／low | GPT-6.1 Sol | Codex サブスク | sol-high＝verifier・sol-medium＝implementer | 一次レビューの本命・bounded task の実装 |
-| codex-terra-high／medium／low | GPT-5.6 Terra | Codex サブスク | terra-medium＝verifier | 文書・軽量1巡の検証（Sol はコード検証に温存） |
+| codex-astra-high／medium／low | GPT-6.3 Astra | Codex サブスク | astra-low＝requirements-analyst・system-designer | デザイン系案件の上流工程限定（2026-09-05） |
+| codex-sol-high／medium／low | GPT-6.2 Sol | Codex サブスク | sol-high＝verifier・sol-medium＝implementer | 一次レビューの本命・bounded task の実装 |
+| codex-terra-high／medium／low | GPT-6.1 Terra | Codex サブスク | terra-medium＝verifier | 文書・軽量1巡の検証（Sol はコード検証に温存） |
 | codex-luna-high／medium／low | GPT-6 Luna | Codex サブスク | （未参照） | 抽出・分類・構造化要約の高頻度タスク |
 
 legacy／bedrock-*／mantle-* 定義は 2026-09-19 に models.conf から削除し、Bedrock・mantle のコードも 2026-11-01 に撤去（[[Decisions/2026-11-01-remove-bedrock]]）。

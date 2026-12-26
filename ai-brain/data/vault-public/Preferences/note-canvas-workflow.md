@@ -1,18 +1,23 @@
 ---
 date: 2026-06-22
-updated: 2026-11-01
+updated: 2026-12-26
 tags: [preference, blog, note, canvas, workflow]
 project: blog-platform
 related:
+  - "[[Decisions/2026-12-26-small-rules-merge]]"
+  - "[[Projects/channel-strategy]]"
+  - "[[Preferences/profile]]"
   - "[[Decisions/2026-11-01-rule-relaxation]]"
   - "[[Projects/blog-platform]]"
   - "[[Knowledge/obsidian-canvas-to-note]]"
   - "[[Preferences/coding-delegation]]"
 aliases:
+  - "ブログ書いたら提案"
+  - "作業完了後の一声"
+  - "完了報告"
   - "マインドマップCanvas"
   - "章構成Canvas"
 ---
-
 # note記事を Canvas 経由で作るワークフロー
 
 note 記事を書くとき、いきなり本文を書かず **JSON Canvas で構成を組んでから下書き化**する。
@@ -35,3 +40,18 @@ note 記事を書くとき、いきなり本文を書かず **JSON Canvas で構
 
 **Why:** いきなり本文だと構成がぶれる。Canvas で「広げる→流れに直す→書く」と段階を踏むと、切り口が固まり手戻りが減る。設計図(Canvas)が残るので次回の改稿も速い。
 **How to apply:** note記事の依頼が来たら、まずマインドマップCanvas→章構成Canvas→md下書き の順で進める。各Canvasは別ファイルで残し、合議を使ってよいが Vault への書込はリーダー自身。
+
+## 作業が終わったら「ブログ書いたら？」と提案する
+継続してブログを書く方針（コンテストの有無は問わない）。
+
+### ルール
+**何かしらまとまった作業が終わるたびに、リーダーから「これ、ブログにしたらどうですか？」と一言提案する。** ブログは note 運用（[[Projects/blog-platform]]）、路線は「やってみた／制作ログ・日記」「失敗もそのまま」。作業の副産物をそのままネタにできる。
+
+### How to apply
+- **対象**: 区切りのつく実作業（機能実装・調査・自動化・配信まわり・トラブル解決・何か作って動いた等）が一段落したとき。
+- **やらない**: 些末な一問一答・確認だけ・連続作業の途中。毎ターン機械的に言うとうるさいので、リーダーが「ネタになる作業だった」と判断したときだけ。
+- **言い方**: 短く一言。押し付けない。例「これ、そのままブログのネタになりそう。書いときます？」。本人が乗ったら下書きワークフロー（[[Projects/blog-platform]] のフロー：リーダーが下書き→Blogs/drafts/）へ。
+- **乗らなくても種は残す**: 声かけにその場で乗らなくても、ネタになりそうな断片は [[Preferences/fragments-workflow|Fragments]] に即時 capture しておく（記事化は後から Fragments を素材にできる）。
+- **Why**: 作業の副産物をそのまま残す低コスト継続を望んでいるため。ネタ出しの起点をリーダーが担うと書き始めのハードルが下がる。
+
+> これは hook ではなく「リーダーの判断で声かけする」working-style。機械的全ターン発火は不要（むしろNG）。
