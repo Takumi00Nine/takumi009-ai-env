@@ -10,7 +10,7 @@ related:
   - "[[Preferences/core-workflow]]"
 ---
 # 軽量モードの決まり
-> 軽量モードの間だけ従う。モードの違いと選び方は [[Preferences/core-workflow]] §1・[[Preferences/core-conduct]] §4。
+> 軽量モードの間だけ従う。モードの違いと選び方は [[Preferences/mac-leader]] §2。
 ## 開幕1行
 🧭 現在＝軽量モード（実装者と検証職を置き、適用工程ごとに1巡で回します）。他のモード＝単独／チーム。切り替えたいときは言ってください
 ## 進め方

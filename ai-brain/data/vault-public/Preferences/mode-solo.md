@@ -10,7 +10,7 @@ related:
   - "[[Preferences/core-workflow]]"
 ---
 # 単独モードの決まり
-> 単独モードの間だけ従う。モードの違いと選び方は [[Preferences/core-workflow]] §1・[[Preferences/core-conduct]] §4。
+> 単独モードの間だけ従う。モードの違いと選び方は [[Preferences/mac-leader]] §2。
 ## 開幕1行
 🧭 現在＝単独モード（リーダーが全工程を自分で行います。第三者検証はありません）。他のモード＝軽量／チーム。切り替えたいときは言ってください
 ## 進め方
