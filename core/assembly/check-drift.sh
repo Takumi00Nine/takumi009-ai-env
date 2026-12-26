@@ -33,7 +33,7 @@
 #      drift件数に乗らず、私的リポジトリの意図しない公開化を検知するはずの
 #      安全網自体が静かに無効化していても週次通知に出ない穴があった＝
 #      「監視不能も異常」として明示的に検知対象にする）。
-#   ⑥ 週次ランナー・weekly-review の死活と、両リーダーの想起。
+#   ⑥ 週次ランナーの死活と、両リーダーの想起。
 #      想起は共通 observe が期待・実行・配置済み接続を観測して基準を保存する。
 #      旧 TSV の日数や候補件数は判定しない。
 #   ⑦ vault-backup（scripts/backup-vault.sh）の push 死活。push失敗はWARNとして
@@ -1073,19 +1073,12 @@ done
 
 echo
 echo "======================================================================"
-echo "⑥ 外部脳 死活チェック（maintenance.sh週次ランナー・weekly-review・両リーダーの想起）"
+echo "⑥ 外部脳 死活チェック（maintenance.sh週次ランナー・両リーダーの想起）"
 echo "======================================================================"
 
 # maintenance.sh（週次ランナー・com.takumi009.maintenance）。
 : "${MAINTENANCE_LAST_RUN_FILE:=$HOME/.claude/logs/maintenance/last-run.json}"
 : "${MAINTENANCE_STALE_DAYS:=8}"    # 週次(目安7日) + 猶予1日（リーダー裁定2026-07-16の明示値）
-# weekly-review（「今週の歩み」週次振り返りcanvas・takumi009-ai-env-private/
-# tools/weekly-review/weekly_review.py。LaunchAgent com.takumi009.weekly-review が
-# 毎週月曜04:00に無人実行。2026-07-14追加＝外部脳監視・バックアップ機構総点検で
-# 「本ツールにweekly-reviewへの言及が無く監視対象外だった」欠陥への対応）の
-# 出力先。private repo側のスクリプトと同じ既定値。
-: "${WEEKLY_REVIEW_DIR:=$VAULT/Explorations/weekly-review}"
-: "${WEEKLY_REVIEW_STALE_DAYS:=10}"      # 週次(目安7日) + 同期・実行遅延の猶予
 
 # 週次の任意機能は、配置済み plist がある場合だけ検査する。
 : "${LAUNCH_AGENTS_DIR:=$HOME/Library/LaunchAgents}"
@@ -1097,12 +1090,11 @@ vault_agent_installed() {
 vault_agents_untouched=1
 [ -f "$MAINTENANCE_LAST_RUN_FILE" ] && vault_agents_untouched=0
 vault_agent_installed "maintenance" && vault_agents_untouched=0
-vault_agent_installed "weekly-review" && vault_agents_untouched=0
 
 if [ ! -d "$VAULT" ]; then
   log "  -> Vaultが見つかりません（${VAULT}）。このマシンに私的Vaultが無い（サブ機）想定ならチェック対象外"
 elif [ "$vault_agents_untouched" = "1" ]; then
-  log "  -> 外部脳の出力（${MAINTENANCE_LAST_RUN_FILE}）・maintenance/weekly-review plist（${LAUNCH_AGENTS_DIR}/com.takumi009.{maintenance,weekly-review}.plist）が1件も見つかりません。外部脳が一度も導入されていない想定ならチェック対象外"
+  log "  -> 外部脳の出力（${MAINTENANCE_LAST_RUN_FILE}）・maintenance plist（${LAUNCH_AGENTS_DIR}/com.takumi009.maintenance.plist）が1件も見つかりません。外部脳が一度も導入されていない想定ならチェック対象外"
 else
   # epoch(秒)から現在までの経過日数を返す。未来のepoch（時計ズレ・ファイル破損）
   # では負値をそのまま返す＝呼び出し側で「未来日=異常」と判定できるようにする
@@ -1120,7 +1112,6 @@ else
   # `-3600/86400=0` に丸まってしまい、「未来なのに経過日数0＝健全」に誤判定
   # されてしまっていた。1秒でも未来なら必ず負の日数〈最小-1〉を返すことで、
   # 呼び出し側の `age < 0` によるFUTURE-DATE判定を確実に発火させる。
-  # weekly-reviewの新規mtime基準FUTURE-DATE判定にも直接影響するため合わせて修正）。
   age_days_from_epoch() {
     local epoch=$1 diff future_days
     diff=$(( $(date -u +%s) - epoch ))
@@ -1206,115 +1197,6 @@ except Exception:
     fi
   }
 
-  # $VAULT/Fragments 配下（weekly_review.pyのcollect()と同じ
-  # `(VAULT/"Fragments").rglob("20*.md")`探索）に、$1(epoch秒)以降の日付の
-  # Fragmentsファイルが1件でもあるかを調べる（2026-07-14 リーダー指摘対応・
-  # 設計情報反映: weekly_review.pyは対象週にFragments記録が1件も無ければ
-  # 「skip: ... に Fragments 記録なし」として意図的にcanvasを生成しない仕様。
-  # 単純なmtime新鮮度チェックだけだと、この正常なskip（材料が無いだけ）と
-  # 実際の生成失敗〈LaunchAgent停止等〉を区別できず、①素材が無いだけの静かな週を
-  # STALE誤報する ②逆に本当に壊れているのに「そのうち動くはず」と静観してしまう、
-  # という二重の死角があった。Fragmentsの実在で「生成すべき材料があったのに
-  # 生成されなかったか」を判別する）。
-  # 戻り値: 0=記録あり（本物の異常の疑い）／1=記録なし（正常なskipの可能性）／
-  # 2=探索自体に失敗し判定不能（Codex三次レビュー指摘・Major対応: `find`が
-  # 権限不備等で失敗しても従来は出力ゼロ件＝「記録なし」と誤って同一視しており、
-  # 「監視不能も異常」の原則に反していた。呼び出し側で3値を区別する）。
-  weekly_review_fragments_exist_since() {
-    local since_epoch="$1" fdir="$VAULT/Fragments"
-    local since_date_str since_midnight_epoch find_out rc f base d_epoch found=1
-    [ -d "$fdir" ] || return 1
-    # 比較粒度をどちらも「日付」に揃える（Codex三次レビュー指摘・Major対応:
-    # Fragmentsのファイル名日付はローカル日付の0時としてepoch化される一方、
-    # 比較対象のsince_epoch（canvasの実mtime）は時刻成分を含むため、そのまま
-    # 比較すると「canvas生成と同じ日に書かれたFragment」が誤ってcanvasより古い
-    # 扱いになり、以後Fragmentが増えなければSTALEを永久に抑止しうる欠陥があった。
-    # since_epochをローカル日付の0時へ正規化し、`>=`で比較する）。
-    since_date_str="$(date -j -f "%s" "$since_epoch" +%Y-%m-%d 2>/dev/null)" || return 1
-    since_midnight_epoch="$(date -j -f "%Y-%m-%d" "$since_date_str" +%s 2>/dev/null)" || return 1
-    find_out="$(find "$fdir" -name '20*.md' -type f 2>&1)"
-    rc=$?
-    [ "$rc" -eq 0 ] || return 2
-    while IFS= read -r f; do
-      [ -z "$f" ] && continue
-      base="$(basename "$f" .md)"
-      d_epoch="$(date -j -f "%Y-%m-%d" "$base" +%s 2>/dev/null)" || continue
-      if [ "$d_epoch" -ge "$since_midnight_epoch" ]; then
-        found=0
-        break
-      fi
-    done <<EOF
-$find_out
-EOF
-    return "$found"
-  }
-
-  # weekly-review（週次振り返りcanvas）1件分の新鮮度判定。$1=ディレクトリ $2=しきい値(日)
-  #
-  # check_maintenance_freshness()（started_at＝実行開始日時基準）とは判定方式を
-  # 変えている。weekly_review.pyの出力ファイル名は「生成日」ではなく
-  # 「対象週（直前の完全な週）の月曜日」＝生成日の7日前固定になるため、ファイル名
-  # ベースで判定すると生成直後でも常にage=7からスタートしてしまい、started_at
-  # 基準と同じしきい値運用ができない（オフセットの分だけしきい値を余分に緩める
-  # 必要が生じ、STALE等の他チェックと閾値の意味が揃わなくなる）。かわりに
-  # 最新ファイルの実際の更新時刻(mtime)を基準にする＝生成直後はage=0、次回生成
-  # （1週間後）直前でage=7弱まで自然に増える、という設計にすることで、しきい値も
-  # 他チェックと同じ考え方（週次+猶予）を流用できる。
-  check_weekly_review_freshness() {
-    local dir="$1" threshold="$2" latest epoch age frag_rc
-    latest="$(ls -t "$dir"/20*.canvas 2>/dev/null | head -1)"
-    if [ -z "$latest" ]; then
-      # 一度もcanvasが無い＝LaunchAgent停止の疑いだが、Fragments自体が一度も
-      # 記録されていないなら「材料が無いのでweekly_review.py側の仕様どおり
-      # 生成されていないだけ」の可能性がある。Fragmentsの実在有無で区別する。
-      weekly_review_fragments_exist_since 0
-      frag_rc=$?
-      case "$frag_rc" in
-        0)
-          item_drift "[WEEKLY-REVIEW-DEAD] 週次振り返りcanvasが一度も見つかりません（${dir}）が、Fragments記録は存在します＝com.takumi009.weekly-review LaunchAgent停止の疑い。確認: launchctl list | grep weekly-review"
-          ;;
-        2)
-          item_drift "[WEEKLY-REVIEW-FRAGMENTS-CHECK-FAILED] ${VAULT}/Fragments の探索に失敗しました（権限不備等の可能性）＝週次振り返りcanvas未生成が正常なskipか実際の生成失敗か判定できません。確認: ls -la ${VAULT}/Fragments"
-          ;;
-        *)
-          log "  -> 週次振り返りcanvasが一度も見つかりません（${dir}）が、Fragments記録も一度も無いため、weekly_review.pyの仕様（対象週にFragments記録が無ければ生成しない）による正常な未生成の可能性があります。継続してFragmentsが記録されないままなら次回以降も同様です。"
-          ;;
-      esac
-      return
-    fi
-    epoch="$(stat -f %m "$latest" 2>/dev/null)"
-    if [ -z "$epoch" ]; then
-      item_drift "[WEEKLY-REVIEW-DEAD] ${latest} の更新時刻を取得できませんでした（ファイル破損等の可能性）。確認: ls -la ${dir}"
-      return
-    fi
-    age="$(age_days_from_epoch "$epoch")"
-    if [ "$age" -lt 0 ]; then
-      item_drift "[WEEKLY-REVIEW-FUTURE-DATE] ${latest} の更新時刻が未来です＝システム時計のズレの可能性。確認: ls -la ${dir}"
-      return
-    fi
-    if [ "$age" -gt "$threshold" ]; then
-      # 最新canvasの生成以降にFragments記録があるのに新しいcanvasが出ていない
-      # なら「生成すべき材料はあったのに生成されなかった」＝実際の生成失敗の
-      # 疑いが強い。Fragments記録自体が無いなら、weekly_review.py仕様どおりの
-      # 正常なskipが続いているだけの可能性があるため、drift扱いにはせず
-      # 情報表示に留める（誤報でこの監視自体の信頼性を落とさないため）。
-      weekly_review_fragments_exist_since "$epoch"
-      frag_rc=$?
-      case "$frag_rc" in
-        0)
-          item_drift "[WEEKLY-REVIEW-STALE] 最新の週次振り返りcanvas（$(basename "$latest")）の更新から ${age} 日経過（目安 ${threshold} 日）＝この間にFragments記録があるのに生成されていません。com.takumi009.weekly-review LaunchAgent停止の疑い。確認: launchctl list | grep weekly-review"
-          ;;
-        2)
-          item_drift "[WEEKLY-REVIEW-FRAGMENTS-CHECK-FAILED] ${VAULT}/Fragments の探索に失敗しました（権限不備等の可能性）＝最新の週次振り返りcanvasが${age}日前のままなのが正常なskipか実際の生成失敗か判定できません。確認: ls -la ${VAULT}/Fragments"
-          ;;
-        *)
-          log "  -> 週次振り返りcanvasの更新から${age}日経過していますが（目安${threshold}日）、この間Fragments記録が無いため、weekly_review.pyの仕様（対象週にFragments記録が無ければ生成しない）による正常な未生成の可能性があります。Fragments記録があるのに生成されない場合のみ異常として検知します。"
-          ;;
-      esac
-    else
-      log "  -> ✅ 週次振り返りcanvas: 更新${age}日前（目安${threshold}日以内）"
-    fi
-  }
 
   # 未処理レポート検知（旧check_report_processed）・未解決ALERT監視
   # （旧count_unresolved_alerts）は撤去した（2026-07-16簡素化・
@@ -1330,12 +1212,6 @@ EOF
   else
     log "  -> maintenance.sh週次ランナー: 未導入（${LAUNCH_AGENTS_DIR}/com.takumi009.maintenance.plist が無い。ai-brain/assembly/install-maintenance.sh 未実行）のためチェック対象外"
   fi
-  if vault_agent_installed "weekly-review"; then
-    check_weekly_review_freshness "$WEEKLY_REVIEW_DIR" "$WEEKLY_REVIEW_STALE_DAYS"
-  else
-    log "  -> 週次振り返りcanvas: 任意機能未導入（${LAUNCH_AGENTS_DIR}/com.takumi009.weekly-review.plist が無い。takumi009-ai-env-private/install-private.sh --with-launchagents 未実行。メイン専用の個人ツール）のためチェック対象外"
-  fi
-
 fi
 
 # 共通の観測・保存後に表示。旧ログの鮮度は想起の材料にしない。
