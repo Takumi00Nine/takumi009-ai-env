@@ -80,6 +80,8 @@ INVENTORY_ACTOR = {
     "review_overdue": "AI",
     "review_invalid": "AI",
     "project_too_long": "AI",
+    "tool_unlisted": "AI",
+    "tool_undecided": "本人",
 }
 
 ACTORS = ("AI", "本人")

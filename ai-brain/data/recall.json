@@ -1,6 +1,7 @@
 {
   "leaders": ["claude", "codex"],
   "max_items": 10,
+  "max_tools": 3,
   "text_chars": 70,
   "budget_ms": 1000,
   "log_path": "~/.claude/logs/vault-recall.jsonl",

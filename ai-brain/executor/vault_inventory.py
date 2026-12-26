@@ -10,6 +10,7 @@
   6. status 付きノートの一覧と停滞検知
   8. Fragments の直近統計（capture が続いているか）
   11. review_by の期限超過・14日以内到来（任意フィールド）
+  13. 気になる道具の一覧（Projects/adoption-candidates.md）の載せ忘れと、決まらないまま古くなった行
 
 出力: ~/.claude/logs/vault-inventory/YYYY-MM-DD.md（人間向け・日本語。2026-07-11
       決定＝「読まれない人間向け資料をVaultに置かない」に伴い、Vault配下
@@ -89,6 +90,13 @@ MODE_NOTES = ["Preferences/mode-solo.md", "Preferences/mode-lean.md", "Preferenc
 # 本閾値も再度見直すこと。
 # 進行中の案件ノートの本文の目安（字）。VAULT_INVENTORY_PROJECT_CHARS で変えられる。
 PROJECT_NOTE_CHARS = int(os.environ.get("VAULT_INVENTORY_PROJECT_CHARS") or 2000)
+# 気になる道具の一覧。日数は環境変数で変えられる。
+TOOL_LOOKBACK_DAYS = int(os.environ.get("VAULT_INVENTORY_TOOL_LOOKBACK_DAYS") or 90)    # 載せ忘れを探す記録の新しさ
+TOOL_UNDECIDED_DAYS = int(os.environ.get("VAULT_INVENTORY_TOOL_UNDECIDED_DAYS") or 90)  # 決まらないまま動いていない日数
+TOOL_ASK_DAYS = int(os.environ.get("VAULT_INVENTORY_TOOL_ASK_DAYS") or 30)              # 本人に聞く間隔（一覧の asked から数える）
+TOOL_UNDECIDED = ("候補", "判定中", "保留", "試用中")
+TOOL_OWN_OWNERS = ("takumi00nine", "takumi009-ai-lab")   # 自分のリポジトリは道具に数えない
+TOOL_REPO_RE = re.compile(r"github\.com/([\w.-]+)/([\w.-]+)")
 SIZE_LIMIT_LINES = 120        # 1ファイルの目安（旧100。実測最大値
                                # core-workflow.md 98行 × 約1.2 ≒ 120行）
 SIZE_LIMIT_TOTAL_LINES = 300  # 合計行数（旧330。実測248行 × 約1.2 ≒ 300行）
@@ -210,6 +218,35 @@ def recurrence_report(records, issues, start, end, timezone, log_path):
             "total": sum(lesson["count"] for lesson in lessons), "lessons": lessons,
             "recorded_period": {"start": min(recorded_days), "end": max(recorded_days)} if recorded_days else None,
             "log_path": str(log_path), "log_issues": log_issues, "format_issues": issues}
+
+
+def tool_list_report(notes, today):
+    """一覧の載せ忘れ [(所有者/名前, ノート)] と、決まらないまま古い行の名前を返す。一覧が無ければ両方空。
+
+    載せ忘れ＝最近の記録に GitHub の場所があるのに、一覧に名前が無く、そのノートも一覧から指されていないもの。
+    """
+    if vault_lib.TOOL_LIST_REL not in notes:
+        return [], []
+    fm, _, full = notes[vault_lib.TOOL_LIST_REL]
+    known = full.lower()
+    unlisted = {}
+    for rel, (note_fm, _, text) in notes.items():
+        folder, stem = rel.split("/")[0], pathlib.PurePath(rel).stem
+        if folder not in ("Fragments", "Knowledge", "Decisions", "Projects") or f"{folder}/{stem}".lower() in known:
+            continue
+        written = DATE_RE.search(stem if folder == "Fragments" else str(note_fm.get("date", "")))
+        if not written or (today - datetime.date.fromisoformat(written[1])).days > TOOL_LOOKBACK_DAYS:
+            continue
+        for owner, repo in TOOL_REPO_RE.findall(text):
+            repo = repo.rstrip(".").removesuffix(".git")
+            if repo and owner.lower() not in TOOL_OWN_OWNERS and repo.lower() not in known:
+                unlisted.setdefault(f"{owner}/{repo}", rel)
+    asked = str(fm.get("asked", ""))
+    if DATE_ONLY_RE.match(asked) and (today - datetime.date.fromisoformat(asked)).days < TOOL_ASK_DAYS:
+        return sorted(unlisted.items()), []
+    undecided = [row["name"] for row in vault_lib.read_tool_list(VAULT) if row["status"].startswith(TOOL_UNDECIDED)
+                 and (today - datetime.date.fromisoformat(max(DATE_RE.findall(row["row"])))).days >= TOOL_UNDECIDED_DAYS]
+    return sorted(unlisted.items()), undecided
 
 
 def main():
@@ -459,6 +496,7 @@ def main():
     size_over_total = total_lines > SIZE_LIMIT_TOTAL_LINES or total_bytes > SIZE_LIMIT_TOTAL
     size_over_files = sum(1 for _f, _n_lines, _n_bytes, over in size_rows if over)
     fragments_stopped = frag_files == 0
+    tool_unlisted, tool_undecided = tool_list_report(notes, today)
     sections = {
         "unreadable": len(unreadable_notes),
         "missing_updated": len(missing_updated),
@@ -469,6 +507,8 @@ def main():
         "review_overdue": len(review_overdue),
         "review_invalid": len(review_invalid),
         "project_too_long": 1 if long_projects else 0,  # 件数でなく「ある」を1件とする
+        "tool_unlisted": 1 if tool_unlisted else 0,
+        "tool_undecided": 1 if tool_undecided else 0,
     }
     actionable = sum(sections.values())
     # items＝要確認 1 件ごとの {kind, target, detail}（health-self-explain 設計 v1.2 §3.5・
@@ -502,6 +542,14 @@ def main():
         items.append({"kind": "project_too_long", "target": "Projects/",
                       "detail": f"{PROJECT_NOTE_CHARS}字を超えた進行中の案件ノート {len(long_projects)}件（次に触るときに短くする）: "
                                 + "、".join(f"{pathlib.Path(rel).stem} {n}字" for rel, n in long_projects)})
+    if tool_unlisted:
+        items.append({"kind": "tool_unlisted", "target": vault_lib.TOOL_LIST_REL,
+                      "detail": f"調べたのに一覧に無い道具 {len(tool_unlisted)}件（AI が足す）: "
+                                + "、".join(f"{repo}（{rel}）" for repo, rel in tool_unlisted)})
+    if tool_undecided:
+        items.append({"kind": "tool_undecided", "target": vault_lib.TOOL_LIST_REL,
+                      "detail": f"{TOOL_UNDECIDED_DAYS}日動いていない未決の道具 {len(tool_undecided)}件（続けるか見送るかを本人にまとめて聞く）: "
+                                + "、".join(tool_undecided)})
     assert len(items) == actionable, f"items({len(items)}) != actionable({actionable})"
     L = []
     L.append("---")
@@ -589,6 +637,8 @@ def main():
         L.append("**形式不正（`YYYY-MM-DD`で書き直す）:**")
         L.extend(f"- `{r}` — review_by: `{d}`" for r, d in review_invalid)
 
+    section(f"13a. 調べたのに一覧に無い道具（{len(tool_unlisted)}件）", tool_unlisted, lambda r: f"- {r[0]} — `{r[1]}`")
+    section(f"13b. {TOOL_UNDECIDED_DAYS}日動いていない未決の道具（{len(tool_undecided)}件）", tool_undecided, lambda r: f"- {r}")
     section(f"12. 教訓・判断の形の欠け（{len(format_issues)}件）", format_issues,
             lambda issue: f"- `{issue['id']}` — {'・'.join(issue['fields'])}")
 

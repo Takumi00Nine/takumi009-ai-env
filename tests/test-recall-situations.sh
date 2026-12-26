@@ -126,6 +126,22 @@ class RecallTest(unittest.TestCase):
         self.assertEqual(recall.matched_words(["push", "公開", "非公開"], recall.normalize("非公開へＰＵＳＨ")),
                          ["push", "非公開"])
 
+    def test_tools_have_their_own_place(self):
+        header = "# 一覧\n| 発見日 | 名前 | 状態 | 導入 | 想起語 | 根拠 |\n| --- | --- | --- | --- | --- | --- |\n"
+        row = "| 2026-07-0{0} | [道具{0}](https://example.com/{0}) | {1} | 未 | {2} | 記録 |\n"
+        self.note("Projects/adoption-candidates.md", header + row.format(1, "候補（まだ）", "ドット絵・ズレ")
+                  + row.format(2, "**見送り**（理由）", "ドット絵") + row.format(3, "採用", "音声"))
+        # 記録が上限まで埋まっていても、道具は別の枠で出る。
+        self.note("Knowledge/lesson.md", lesson("x", words="ドット絵") + lesson("y", words="ドット絵"))
+        result = self.run_recall("ドット絵のズレを直したい", max_items=1)
+        self.assertEqual(result["text"].splitlines()[-3:], [
+            recall.TOOL_GUIDE, "- 道具1＝候補（ドット絵・ズレ）— Projects/adoption-candidates.md",
+            "- 道具2＝見送り（ドット絵）— Projects/adoption-candidates.md"])
+        self.assertEqual(len(result["candidates"]), 3)
+        with patch.dict(os.environ, {"VAULT_RECALL_MAX_TOOLS": "1"}):
+            self.assertNotIn("道具2", self.run_recall("ドット絵のズレ")["text"])
+        self.assertEqual(self.run_recall("関係のない話")["text"], "")
+
     def test_order_limits_budget_and_next_read(self):
         path = self.note("Knowledge/lesson.md", lesson("x") + lesson("y", words="安全柵"))
         self.note("Decisions/decision.md", decision(words="安全柵・テスト・減ら"))

@@ -279,6 +279,43 @@ class InventoryS4(unittest.TestCase):
         for note in folder.glob('*.md'):
             note.unlink()
 
+    def test_tool_list_gaps_and_undecided(self):
+        today = __import__('datetime').date.today()
+        day = lambda n: (today - __import__('datetime').timedelta(days=n)).isoformat()
+        listing = vault / 'Projects/adoption-candidates.md'
+        listing.parent.mkdir(exist_ok=True)
+
+        def write(asked=''):
+            listing.write_text(f'---\ndate: 2026-01-01\nupdated: {day(0)}\n{asked}---\n'
+                               + ''.join(f'| {found} | [{name}](https://github.com/o/{name}) | {status} | 未 | 語 | {why} |\n'
+                                         for found, name, status, why in (
+                                             (day(200), 'old-one', '候補', '記録'), (day(200), 'seen-again', f'保留（確認 {day(5)}）', '記録'),
+                                             (day(200), 'settled', '**見送り**（理由）', '記録'), (day(5), 'fresh', '候補', '[[Knowledge/catalog]]'))))
+
+        def note(name, repo, age):
+            (vault / f'Knowledge/{name}.md').write_text(f'---\ndate: {day(age)}\nupdated: {day(0)}\n---\nhttps://github.com/{repo}\n')
+
+        def found():
+            self.run_inventory('--json')
+            state = json.loads((home / '.claude/logs/vault-inventory/latest.json').read_text())
+            self.assertEqual(state['actionable'], len(state['items']))
+            return {i['kind']: i['detail'] for i in state['items'] if i['kind'].startswith('tool_')}
+
+        for args in (('tool-new', 'o/missing', 3), ('tool-known', 'o/fresh', 3), ('tool-old', 'o/ancient', 200),
+                     ('tool-own', 'Takumi00Nine/mine', 3), ('catalog', 'o/in-catalog', 3)):
+            note(*args)
+        self.assertEqual(found(), {})  # 一覧が無い機では何も言わない。
+        write()
+        result = found()
+        self.assertIn('o/missing', result['tool_unlisted'])
+        self.assertIn('1件', result['tool_unlisted'])
+        self.assertTrue(result['tool_undecided'].endswith('1件（続けるか見送るかを本人にまとめて聞く）: old-one'))
+        write(f'asked: {day(5)}\n')
+        self.assertNotIn('tool_undecided', found())  # 聞いたばかりなら、次の間隔まで聞かない。
+        write(f'asked: {day(40)}\n')
+        self.assertIn('tool_undecided', found())
+        listing.unlink()
+
 
 unittest.main(argv=['inventory-s4'], verbosity=2)
 PY

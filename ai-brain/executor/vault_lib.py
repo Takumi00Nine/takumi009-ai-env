@@ -202,3 +202,30 @@ def read_recall_records(vault_root, *, skip_sources=(), include_incomplete=False
                 if include_incomplete or (record["text"] and record["situations"]):
                     records.append(record)
     return records, issues
+
+
+# --- 気になる道具の一覧（表の 1 行＝1 件） ---------------------------------------
+
+TOOL_LIST_REL = "Projects/adoption-candidates.md"
+
+
+def read_tool_list(vault_root):
+    """一覧の表を読む。戻り値は [{kind, id, source, name, status, words, row}]。一覧が無ければ空。
+
+    列＝発見日 | 名前 | 状態 | 導入 | 想起語 | 根拠。status は状態の先頭の語（候補・採用など）、
+    row は行の全文（日付や記録へのリンクを探す側が使う）。
+    """
+    path = pathlib.Path(vault_root) / TOOL_LIST_REL
+    if not path.is_file():
+        return []
+    _, body = parse_frontmatter(path.read_text(encoding="utf-8"))
+    rows = []
+    for line in body.splitlines():
+        cells = [cell.strip() for cell in line.strip().strip("|").split("|")]
+        if len(cells) < 6 or not re.fullmatch(r"\d{4}-\d{2}-\d{2}", cells[0]):
+            continue
+        name = re.sub(r"\[([^\]]+)\]\([^)]*\)", r"\1", cells[1])
+        rows.append({"kind": "tool", "id": f"{TOOL_LIST_REL}#{name}", "source": TOOL_LIST_REL, "name": name,
+                     "status": re.split(r"[（(]", cells[2].replace("*", ""))[0].strip(),
+                     "words": [w.strip() for w in cells[4].split("・") if w.strip()], "row": line})
+    return rows
