@@ -179,7 +179,7 @@ fi
 # main|sub|unavailable はそのまま通し、それ以外だけ unknown へ倒す（unavailable では保留行を出さない）。
 case "$machine_role" in main|sub|unavailable) : ;; *) machine_role="unknown" ;; esac
 MACHINE_ROLE_HOLD_LINE=""
-[ "$machine_role" = "unknown" ] && MACHINE_ROLE_HOLD_LINE='⚠️ machine_role=unknown。正本: ~/Data/obsidian/Preferences/mac-leader.md §7'
+[ "$machine_role" = "unknown" ] && MACHINE_ROLE_HOLD_LINE='⚠️ machine_role=unknown。正本: ~/Data/obsidian/Preferences/mac-leader.md §5'
 
 # 🧭モード行の末尾セグメント（解決の成否・schema_version・machine_role・照会コマンド）。
 # BOOTSTRAP_ENABLE_LOCAL_PROFILE=0 では解決を試みていないので付けない。
