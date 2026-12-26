@@ -27,10 +27,10 @@ done
 
 echo "=== sample の解決 ==="
 schema="$(python3 "$LIB" print-schema-version "$PROFILE_SAMPLE")"
-if [ "$schema" = 8 ] && grep -Eq '^team_mode:[[:space:]]+configured value=team$' "$PROFILE_SAMPLE"; then
-  pass "MODE-TEAM/I7: 配布sampleはschema 8・team"
+if [ "$schema" = 8 ] && grep -Eq '^team_mode:[[:space:]]+configured value=(solo|lean|team)$' "$PROFILE_SAMPLE"; then
+  pass "MODE-TEAM/I7: 配布sampleはschema 8・使えるモード"
 else
-  fail_case "MODE-TEAM/I7: 配布sampleはschema 8・team"
+  fail_case "MODE-TEAM/I7: 配布sampleはschema 8・使えるモード"
 fi
 out="$(AIENV_MODEL_DEFS_FILE="$MODELS_SAMPLE" python3 "$LIB" resolve "$PROFILE_SAMPLE" --agents-dir "$AGENTS_DIR")"; rc=$?
 if [ "$rc" -eq 0 ] && [[ "$out" == OK* && "$out" == *TEAM_MODE:* && "$out" == *MACHINE_ROLE:* ]]; then

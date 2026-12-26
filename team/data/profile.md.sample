@@ -18,7 +18,7 @@ role.researcher:           configured model=haiku,sonnet-medium,sonnet-high,fabl
 role.operator:             configured model=haiku,sonnet-low,sonnet-medium,sonnet-high,codex-sol-medium
 role.verifier:             configured model=opus-high,codex-sol-high,codex-terra-medium
 role.ja-doc:               unknown
-team_mode:        configured value=team
+team_mode:        configured value=lean
 no_read_paths:    unavailable
 machine_role:     configured value=main
 ---
