@@ -33,8 +33,8 @@
 #      なり得た）。本スクリプトは実体プロファイルの中身を編集しない（FR-15＝
 #      実体を編集するのは本人だけ。⚠️ 実体が無ければ内部で呼ぶinstall-main.sh
 #      のP1機構がconfig/profile.md.sampleから新規作成することはあるが、
-#      既にある実体を書き換えることは無い）。代わりに`machine_role`を書く
-#      案内を1行出す。
+#      既にある実体を書き換えることは無い）。`machine_role`が「sub」でなければ、
+#      何も変えずに止まって書き方を示す（2026-12-26 本人了承）。
 #
 # 使い方:
 #   core/assembly/install-sub.sh                   # 実行（Vault骨格配置 + claude/codex symlink化）
@@ -50,8 +50,8 @@
 # 転送・2026-09-02追加）: install-main.sh 側が副作用ゼロで自身exitする契約
 # （check_profile_cmd()＝resolve 結果を1行返す）のため、本スクリプト側でも検査
 # モードのときはstep1（Vault骨格配置）を行わず、委譲呼び出しの直後に
-# install-main.shの終了コードをそのまま返して即終了する＝step3〜5（機役割の
-# 案内ログ等）へは一切進まない。出力契約（stdout 1行目＝resolve 行）を壊さない
+# install-main.shの終了コードをそのまま返して即終了する＝step3・4（案内ログ）
+# へは一切進まない。出力契約（stdout 1行目＝resolve 行）を壊さない
 # よう、本スクリプト自身のログもこのモードでは出さない。
 # 受け付ける引数は上記4つだけ（旧・リーダー配役の対話フラグと schema 版数の
 # 印字フラグは 2026-09-19 に install-main.sh 側ごと退役＝転送しない）。
@@ -74,7 +74,7 @@ while [ -L "$_self" ]; do
 done
 DIR="$(cd "$(dirname "$_self")/../.." && pwd)"
 : "${VAULT:=$HOME/Data/obsidian}"
-# 配役表-能力軸整理-設計-2026-09-07.md §5.1: 案内ログ（step 5）が参照する
+# 配役表-能力軸整理-設計-2026-09-07.md §5.1: step 0b が参照する
 # だけの既定値。install-main.sh も同じ既定値を自分で宣言しており両者は
 # 同じパスへ解決するため、export はしない（本人が環境変数で上書きした
 # 場合も両者が等しく見る）。
@@ -126,6 +126,17 @@ if [ -n "$SELECT_ARG" ]; then
   fi
 fi
 
+# --- 0b. サブ機と宣言されていなければ、何も変えずに止まる（雛形はメイン機の値＝書き換え忘れると
+#         メイン機として動いてしまうため）。検査モードは宣言前にも使うので止めない。 ---
+if [ "$CHECK_PROFILE" != "1" ]; then
+  _resolved="$(python3 "$DIR/team/executor/profile_resolve.py" resolve "$AIENV_LOCAL_PROFILE_PATH" \
+    --agents-dir "$DIR/team/rules/agents" 2>/dev/null)" || _resolved=""
+  case "$_resolved" in
+    *MACHINE_ROLE:sub*) ;;
+    *) fail "この Mac は 2 台目（サブ機）と設定されていません。何も変えていません。${AIENV_LOCAL_PROFILE_PATH} の machine_role の行を「machine_role: configured value=sub」にしてから、もう一度実行してください（検査＝core/assembly/install-sub.sh --check-profile。models.conf が無いときも同じ表示になります）" ;;
+  esac
+fi
+
 # --- 1. Vault骨格の配置（$VAULT が無い時だけ。既存Vaultは上書きしない） ---
 # ⚠️ --check-profile 検査モードでは一切進まない（2026-09-02追加）。検査は
 # 副作用ゼロの契約（install-main.sh 4.2-e）であり、Vault骨格配置はその契約を
@@ -160,10 +171,9 @@ main_args=(--sub-delegate)
 [ -n "$SELECT_ARG" ] && main_args+=(--select "$SELECT_ARG")
 # ⚠️ 裸の呼び出しで`set -e`に任せると、install-main.sh側が設計書S4等の
 # 「他の処理は完走させたうえで最終的に非0」を意図した終了コードを返した
-# 場合でも、install-sub.shはここで即座に終了してしまい、後続のstep3〜5
-# （機役割の案内ログを含む）が一切実行されない（2026-09-01 Codex
-# 差分レビュー指摘・MAJOR対応）。案内ログの未出力は本人がmachine_roleの
-# 書き方を知る機会を失うことに直結するため、install-main.shの終了
+# 場合でも、install-sub.shはここで即座に終了してしまい、後続のstep3・4
+# （案内ログ）が一切実行されない（2026-09-01 Codex
+# 差分レビュー指摘・MAJOR対応）。install-main.shの終了
 # コードもinstall-sub.sh自身の"AIENV_DEFERRED_EXIT_CODE"として引き継ぎ、
 # 後続処理を完走させてからスクリプト末尾で反映する。
 AIENV_MAIN_DELEGATE_RC=0
@@ -171,8 +181,7 @@ AIENV_MAIN_DELEGATE_RC=0
 
 # --- --check-profile モードはここで終了する（副作用ゼロの検査口・2026-09-02追加）---
 # install-main.sh 側の check_profile_cmd() は自身で完結してexitする契約
-# （検査結果をそのまま返す）。install-sub.sh側はstep3〜5（メイン専用機能の
-# 案内ログ・機役割の案内ログ等）へは一切進まず、委譲先の終了コードを
+# （検査結果をそのまま返す）。install-sub.sh側はstep3・4（案内ログ）へは一切進まず、委譲先の終了コードを
 # そのまま返す。
 if [ "$CHECK_PROFILE" = "1" ]; then
   exit "$AIENV_MAIN_DELEGATE_RC"
@@ -180,6 +189,7 @@ fi
 
 # --- 3. メイン専用のLaunchAgent類は意図的にインストールしない ---
 log "（メイン専用機能＝backup-vault・maintenance等のLaunchAgentはインストールしていません）"
+log "使用率を表示するなら、続けて実行してください: $DIR/usage/assembly/install-usage-fetch.sh"
 
 # --- 4. サブ専用の定期更新LaunchAgentも意図的にインストールしない ---
 # 2026-07-23 本人決定でサブの定期自動pull運用（旧com.takumi009.update-sub）を
@@ -188,11 +198,6 @@ log "（メイン専用機能＝backup-vault・maintenance等のLaunchAgentは�
 # bootout/plist削除といった移行処理は不要（本人指示・2026-07-23）。単に設置しない
 # だけでよい。
 log "（サブ専用の定期更新LaunchAgentも廃止済みのためインストールしていません＝core/assembly/check-sub-update.shのSessionStartフックに置き換え済み）"
-
-# --- 5. 機役割（machine_role）の案内（サブ機として使うための本人操作を示す） ---
-# 配役表-能力軸整理-設計-2026-09-07.md §5.1: 実体プロファイルへ`machine_role`を
-# 書く処理は足さない（FR-15＝実体を編集するのは本人だけ）。案内を1行出す。
-log "この機をサブ機として使うには、実体プロファイルへ machine_role: configured value=sub を1行書いてください（本スクリプトは実体を書き換えません。既存の実体が対象で、実体がまだ無い場合はteam/data/profile.md.sampleからの新規作成のみ行います）: ${AIENV_LOCAL_PROFILE_PATH}"
 
 if [ "$DRY_RUN" = "1" ]; then
   log "[dry-run] 完了。実際の変更は一切行っていません。"

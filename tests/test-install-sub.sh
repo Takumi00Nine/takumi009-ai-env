@@ -75,7 +75,7 @@ WORK="$(mktemp -d)"
 trap 'rm -rf "$WORK"' EXIT
 export SKIP_LAUNCHCTL=1 LAUNCHCTL_TIMEOUT_SECS=1
 FAKE_HOME="$WORK/new"; make_fake_home "$FAKE_HOME"
-rc=0; HOME="$FAKE_HOME" bash "$SCRIPT" >/dev/null 2>&1 || rc=$?
+rc=0; HOME="$FAKE_HOME" bash "$SCRIPT" >"$WORK/new.log" 2>&1 || rc=$?
 assert_eq "サブ機の導入が正常終了する" 0 "$rc"
 assert_true "公開 Preferences の骨格を置く" "$([ -f "$FAKE_HOME/Data/obsidian/Preferences/absolute-rules.md" ] && echo 1 || echo 0)"
 assert_true "個人ノートの置き場を用意する" "$([[ -d "$FAKE_HOME/Data/obsidian/Fragments" && -d "$FAKE_HOME/Data/obsidian/Knowledge" ]] && echo 1 || echo 0)"
@@ -85,6 +85,7 @@ import json,sys
 d=json.load(open(sys.argv[1])); assert d['model'] and d['hooks']
 PY
 [ "$?" -eq 0 ] && echo 1 || echo 0)"
+assert_true "メイン専用の常駐の登録を案内しない" "$(grep -q 'install-usage-fetch' "$WORK/new.log" && ! grep -qE 'install-(backup|maintenance)' "$WORK/new.log" && echo 1 || echo 0)"
 assert_true "サブ機では LaunchAgent を設置しない" "$([ ! -d "$FAKE_HOME/Library/LaunchAgents" ] && echo 1 || echo 0)"
 
 FAKE_HOME="$WORK/existing"; make_fake_home "$FAKE_HOME"
@@ -93,6 +94,13 @@ printf 'existing private note\n' > "$FAKE_HOME/Data/obsidian/my-note.md"
 HOME="$FAKE_HOME" bash "$SCRIPT" >/dev/null 2>&1
 assert_eq "既存の個人ノートを上書きしない" "existing private note" "$(cat "$FAKE_HOME/Data/obsidian/my-note.md")"
 assert_true "既存 Vault に公開骨格を混ぜない" "$([ ! -e "$FAKE_HOME/Data/obsidian/Preferences" ] && echo 1 || echo 0)"
+
+# サブ機と書き忘れたら、何も変えずに止まる
+FAKE_HOME="$WORK/undeclared"; make_fake_home "$FAKE_HOME"
+sed -i '' 's/value=sub/value=main/' "$FAKE_HOME/.config/takumi009-ai-env/profile.md"
+rc=0; out="$(HOME="$FAKE_HOME" bash "$SCRIPT" 2>&1)" || rc=$?
+assert_true "サブ機と設定していなければ止まり、書き方を示す" "$([[ "$rc" -ne 0 && "$out" == *"configured value=sub"* ]] && echo 1 || echo 0)"
+assert_true "止まったときは何も置かない" "$([[ ! -e "$FAKE_HOME/Data" && ! -e "$FAKE_HOME/.claude/settings.json" ]] && echo 1 || echo 0)"
 
 echo
 echo "=== summary: $PASS passed, $FAIL failed ==="

@@ -6,15 +6,15 @@
 # 使用率の月額プランの設定は README「使用率の見える化」を参照。
 schema_version: 8
 profile_slug: authoring
-role.leader:               configured model=fable-high
+role.leader:               configured model=opus-high
 role.navi:                 unknown
 role.requirements-analyst: configured model=opus-high,codex-astra-low
 role.system-designer:      configured model=opus-medium,opus-high,codex-astra-low
 role.test-writer:          configured model=sonnet-medium,sonnet-high,opus-medium,opus-high,codex-sol-medium
 role.test-runner:          configured model=haiku,codex-terra-low
-role.adoption-critic:      configured model=opus-high,fable-high,codex-sol-high
+role.adoption-critic:      configured model=opus-high,codex-sol-high
 role.implementer:          configured model=sonnet-medium,sonnet-high,opus-medium,opus-high,codex-sol-medium,codex-astra-medium,codex-astra-high
-role.researcher:           configured model=haiku,sonnet-medium,sonnet-high,fable-high,codex-sol-medium
+role.researcher:           configured model=haiku,sonnet-medium,sonnet-high,codex-sol-medium
 role.operator:             configured model=haiku,sonnet-low,sonnet-medium,sonnet-high,codex-sol-medium
 role.verifier:             configured model=opus-high,codex-sol-high,codex-terra-medium
 role.ja-doc:               unknown

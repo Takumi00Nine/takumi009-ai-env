@@ -183,10 +183,44 @@ After running `core/assembly/install-main.sh`, restart any running leader sessio
 git clone <URL of this repository> ~/Workspace/Tools/takumi009-ai-env
 cd ~/Workspace/Tools/takumi009-ai-env
 mkdir -p ~/.config/takumi009-ai-env
-cp team/data/profile.md.sample ~/.config/takumi009-ai-env/profile.md    # then edit machine_role (and role.leader if needed)
 cp team/data/models.conf.sample ~/.config/takumi009-ai-env/models.conf  # then trim/enable the model defs this machine actually uses
-core/assembly/install-sub.sh
+sed 's/^machine_role:.*/machine_role:     configured value=sub/' team/data/profile.md.sample > ~/.config/takumi009-ai-env/profile.md   # declares this Mac as a sub (edit role.leader if needed)
+chmod 600 ~/.config/takumi009-ai-env/profile.md ~/.config/takumi009-ai-env/models.conf
+core/assembly/update-sub.sh                 # installs (install-sub.sh) and brings Preferences up to date, even when the Vault already exists
+usage/assembly/install-usage-fetch.sh       # optional: shows Claude/Codex usage
 ```
+
+`install-sub.sh` alone leaves an existing Vault untouched, so its `Preferences/` would stay old; `update-sub.sh` replaces `Preferences/` with the distributed one (files you added there by hand are removed) and touches nothing else in the Vault. If the profile does not declare `sub`, both stop without changing anything.
+
+##### Starting over on a sub machine (keep the Vault, remove the old environment)
+
+Quit Claude Code and Codex first, then run this in Terminal. Nothing is deleted: everything moves to one dated folder, which you can delete once the new environment works. The Vault stays where it is; only a copy of its `Preferences/` is taken.
+
+```sh
+# 1. Look first (changes nothing)
+ls -la ~/.claude ~/.codex ~/.config/takumi009-ai-env ~/Workspace/Tools ~/Library/LaunchAgents/com.takumi009.* 2>/dev/null
+```
+
+```sh
+# 2. Move the old environment aside
+bash <<'EOF'
+old="$HOME/aienv-old-$(date +%Y%m%d-%H%M%S)"; mkdir -p "$old/LaunchAgents"
+for p in "$HOME"/Library/LaunchAgents/com.takumi009.*.plist; do
+  [ -e "$p" ] || continue
+  launchctl bootout "gui/$(id -u)/$(basename "$p" .plist)" 2>/dev/null
+  mv "$p" "$old/LaunchAgents/"
+done
+for p in .claude/settings.json .claude/hooks .claude/agents .codex/config.toml .codex/hooks.json .codex/hooks .codex/agents .codex/AGENTS.md \
+         .config/takumi009-ai-env Workspace/Tools/takumi009-ai-env; do
+  [ -e "$HOME/$p" ] || [ -L "$HOME/$p" ] || continue
+  mkdir -p "$old/$(dirname "$p")"; mv "$HOME/$p" "$old/$p"
+done
+[ -d "$HOME/Data/obsidian/Preferences" ] && cp -R "$HOME/Data/obsidian/Preferences" "$old/Preferences"
+echo "moved to: $old"
+EOF
+```
+
+Kept: the Vault, sign-ins, past conversations, and the apps themselves. Then follow the "Sub environment" steps above.
 
 Details = the comments at the top of `core/assembly/install-sub.sh`, `core/assembly/check-sub-update.sh`, and `core/assembly/update-sub.sh`.
 
@@ -693,10 +727,27 @@ core/assembly/check-drift.sh --forward-refs            # 撤去の前提検査�
 git clone <このリポジトリのURL> ~/Workspace/Tools/takumi009-ai-env
 cd ~/Workspace/Tools/takumi009-ai-env
 mkdir -p ~/.config/takumi009-ai-env
-cp team/data/profile.md.sample ~/.config/takumi009-ai-env/profile.md    # コピー後にmachine_role（必要ならrole.leaderも）を書き換える
 cp team/data/models.conf.sample ~/.config/takumi009-ai-env/models.conf  # コピー後にこの機で使う定義だけ残す／有効化する
-core/assembly/install-sub.sh
+sed 's/^machine_role:.*/machine_role:     configured value=sub/' team/data/profile.md.sample > ~/.config/takumi009-ai-env/profile.md   # この Mac を 2 台目（サブ機）と設定する（必要なら role.leader も書き換える）
+chmod 600 ~/.config/takumi009-ai-env/profile.md ~/.config/takumi009-ai-env/models.conf
+core/assembly/update-sub.sh                 # 入れる（install-sub.sh）＋決まり（Preferences）を新しくする。Vault が既にあってもよい
+usage/assembly/install-usage-fetch.sh       # 使用率を表示したいときだけ
 ```
+
+`install-sub.sh` だけでは、既にある Vault に触らないため `Preferences/` が古いまま残ります。`update-sub.sh` は `Preferences/` を配布されたものに置き換え（手で足したファイルは消えます）、Vault のほかの場所には触りません。サブ機と設定されていなければ、どちらも何も変えずに止まります。
+
+##### 2 台目を一度片付けて、入れ直すとき（Vault は残す）
+
+先に Claude Code と Codex を終了し、ターミナルで実行します。消さずに、日付つきのフォルダ 1 つへまとめて移します（新しい環境が動いたら、そのフォルダを消してかまいません）。Vault はそのままで、`Preferences/` だけ控えの写しを取ります。
+
+```sh
+# 1. まず見る（何も変えない）
+ls -la ~/.claude ~/.codex ~/.config/takumi009-ai-env ~/Workspace/Tools ~/Library/LaunchAgents/com.takumi009.* 2>/dev/null
+```
+
+2\. 古い環境を移す＝英語の節「Starting over on a sub machine」の 2 番のコマンドをそのまま実行します（最後に `moved to: <移した先>` と出ます）。
+
+残るもの＝Vault・ログイン・過去の会話・アプリ本体。続けて、上の「サブ環境」の手順で入れます。
 
 詳細＝`core/assembly/install-sub.sh`・`core/assembly/check-sub-update.sh`・`core/assembly/update-sub.sh` 冒頭のコメント。
 

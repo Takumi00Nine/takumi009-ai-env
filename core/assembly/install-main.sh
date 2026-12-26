@@ -1037,7 +1037,8 @@ show_residents() {
 $(ledger_tool_or_fail "常駐の手順を台帳から導けません" residents)
 EOF
 }
-show_residents
+# サブ機では出さない＝控えと週次の点検はメイン専用（使用率の登録だけ install-sub.sh が案内する）。
+[ "$IS_SUB_DELEGATE" = "1" ] || show_residents
 
 if [ "$DRY_RUN" = "1" ]; then
   log "[dry-run] 完了。実際の変更は一切行っていません。"
