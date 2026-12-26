@@ -19,6 +19,7 @@ related:
   - "[[Decisions/2026-09-08-usage-fetcher-migration]]"
   - "[[Decisions/2026-09-10-leader-free-model-choice]]"
   - "[[Decisions/2026-09-10-models-conf-comprehensive]]"
+  - "[[Decisions/2026-12-26-claude-5-6-adoption]]"
   - "[[Decisions/2026-09-23-opus-5-5-adoption]]"
   - "[[Decisions/2026-10-10-sonnet-haiku-5-5-gpt-6-1-sol-adoption]]"
 aliases:
@@ -39,10 +40,10 @@ aliases:
 
 | モデル | 特徴 | 向く仕事・向かない仕事 | 注意点 |
 |---|---|---|---|
-| **Claude Fable 5.1**（`claude-fable-5-1`） | Claude 系の最上位。1M コンテキスト・adaptive thinking 常時オン・長時間の自律作業に強い | 向く＝要件定義・設計・採否判定など判断の質が下流全体に効く上流工程。向かない＝日常の軽い実装・定型作業 | Fable 専用の週次上限があるが、これは全体7日枠の内側の追加上限で、Fable 利用は両方を進める（別財布ではない・[[Knowledge/anthropic-claude-models-2026-06]]）。ワーカーに使うかはリーダーが案件ごとに判断（既定も禁止も無い）。プロンプトキャッシュ読取は base 入力価格の 2.5%（Fable 5.1／Mythos 5.1 のみ・他モデルは 10%・公式モデル表脚注 2026-09-10 確認） |
-| **Claude Opus 5.5**（`claude-opus-5-5`） | 2026-09-22 リリース。ほとんどの作業で Fable 5.1 と同水準の性能を Opus 5 より軽い単価（入力$4・出力$20/MTok＝Opus 5 比 -20%・公式主張で実コスト -40%）で出す新しい日常の最上位。用途＝長時間のエージェント的コーディング・知識作業。thinking 常時オン・無効化不可。既定 effort は `medium`（Opus 5 の `high` から変更） | 向く＝Opus 5 の位置づけを継承＝要件定義・設計・採否判定の既定候補、複雑な統合判断、Codex 上限到達時の一次レビュー代替。向かない＝大量の並列軽作業 | Opus 5 からの移行時の破壊的変更＝forced tool use 不可・thinking block がモデル/会話に紐付く・旧 `computer_20251124` 不可。キャッシュ読取は base 入力の 5%（最小 512 トークン）。**Claude Code は 2.1.280 以上が必要**（2.1.258 は API 400・2.1.280 で正常応答＝2026-09-23 実測）。models.conf の opus-high／medium／low が 2026-09-23 から本モデルを指す（定義名据え置き＝[[Decisions/2026-09-23-opus-5-5-adoption]]）。出典: https://platform.claude.com/docs/en/models/opus-5-5/overview ・ https://www.anthropic.com/claude-opus-5-5 （2026-09-23 取得） |
-| **Claude Opus 5**（`claude-opus-5`） | **2026-09-22 に後継の Opus 5.5 が登場し Legacy 化（提供継続・退役は 2027-07-24 より早くはならない）。** 5段階 effort（low〜max）対応・推奨 effort の初期値は high | 向く＝現行の定義は参照しない（2026-09-23 に opus-* が Opus 5.5 へ移行＝[[Decisions/2026-09-23-opus-5-5-adoption]]）。位置づけは Opus 5.5 行を参照 | Claude Code の別名 `opus` が 5.5 を指すため、ラッパー経由で Opus 5 を pin する手段は無い（旧 ID の定義は解決失敗）。API 直叩きでは引き続き利用可 |
-| **Claude Sonnet 5.5**（`claude-sonnet-5-5`） | 2026-09-28 リリース。作る工程の主力候補。1M コンテキスト・既定 effort high・入力$2・出力$10/MTok・キャッシュ読取は base 入力の 5%（2026-10-08 から $0.10/MTok） | 向く＝開発4工程の実働・探索的調査。向かない＝後戻りコストが高い設計判断の単独決定 | 並行起動しやすく枠の主消費源になりやすい。models.conf の sonnet-* が 2026-10-10 から本モデルを指す（[[Decisions/2026-10-10-sonnet-haiku-5-5-gpt-6-1-sol-adoption]]）。Claude Code 2.1.296 以上（2.1.280 には本モデルの ID が無い）。Sonnet 5 は Legacy（提供継続）。出典: https://platform.claude.com/docs/en/models/overview （2026-10-10 取得） |
+| **Claude Fable 5.2**（`claude-fable-5-2`） | 2026-11-09 公開。Claude 系の最上位。1M コンテキスト・考える機能は常時オン・既定 effort high・入力$8・出力$40/MTok（5.1 より2割安い） | 向く＝要求の厳しい推論・長時間の自律作業。向かない＝日常の軽い実装・定型作業 | **サブスクの枠では使えず、追加の利用クレジットが要る**（2026-12-26 実測。5.1 も同じ）。models.conf の定義は残すが、使えるのは本人がクレジットを用意したときだけ |
+| **Claude Opus 5.6**（`claude-opus-5-6`） | 2026-12-21 公開。公式が「ほとんどの作業はまずこれ」と勧める。1M コンテキスト・考える機能は常時オン・既定 effort medium・入力$4・出力$20/MTok（5.5 と同じ）。学習した知識は 2026-10 まで | 向く＝要件定義・設計・検証・長時間のコーディング・大きな直し・画像を見る作業。向かない＝大量の定型作業（枠を使いすぎる） | Claude Code の更新が要る（2.1.296 では「知らないモデル」と警告、2.1.358 で正常＝2026-12-26 実測）。models.conf の opus-* が指す（[[Decisions/2026-12-26-claude-5-6-adoption]]） |
+| **Claude Opus 5.5・Sonnet 5.5・Fable 5.1・Opus 5** | 前の世代。提供は続いているが、定義からは参照しない | — | 旧 ID を持つ定義は起動しない |
+| **Claude Sonnet 5.6**（`claude-sonnet-5-6`） | 2026-12-21 公開。速さと賢さの釣り合いがよい。1M コンテキスト・考える機能は常時オン・既定 effort medium・入力$2・出力$10/MTok（5.5 と同じ）。学習した知識は 2026-10 まで | 向く＝範囲のはっきりした実装・バグ直し・調査・データの分析。向かない＝後戻りコストが高い設計判断の単独決定 | 並行起動しやすく枠の主消費源になりやすい。models.conf の sonnet-* が指す（同上） |
 | **Claude Haiku 5.5**（`claude-haiku-5-5`） | 2026-10-07（米国）リリース。Claude 系で最も軽量・高速。1M コンテキスト・128K 出力・adaptive thinking・既定 effort medium・入力$0.10・出力$0.50/MTok（100K トークン超は $0.50/$2.50） | 向く＝分類・抽出・定型変換など判断の重くない大量処理。向かない＝設計判断・複雑なコード理解 | models.conf の haiku が 2026-10-10 から本モデル（effort=medium 明示）。Haiku 4.5 は Legacy。出典: https://platform.claude.com/docs/en/models/haiku-5-5/overview （2026-10-10 取得） |
 | **Codex 既定（GPT-6.2 Sol、`gpt-6.2-sol`）** | 2026-11-17 発表。公式が日常の仕事に勧めるモデルで、Codex の一次レビュー・実装委任・画像生成一気通貫で使う既定。API 入力$2・出力$10/MTok（6.1 Sol と同じ）。Codex での既定の会話の長さは 500,000 | 向く＝コードレビュー、bounded task（目的・範囲・出力形式・停止条件が明確な小さな実装委任）、非同期の反復作業。向かない＝広範囲・複数部品にまたがる不可逆な設計判断の単独決定 | Plus の5時間の目安 17〜180。6.1 Sol とのレビュー品質の比較は未実施。codex-sol-* と Codex の config 既定が 2026-12-26 から本モデル（[[Decisions/2026-12-26-small-rules-merge]]）。出典: https://learn.chatgpt.com/docs/models （2026-12-26 取得） |
 | **GPT-6.1 Terra**（`gpt-6.1-terra`） | 2026-10-26 発表。速く効率のよい中位モデル。画像の理解・画面操作・自然な文章に向く（公式）。API 入力$1・出力$5/MTok | 向く＝日常のコードレビューで枠を節約したい中間ケース、文書の検証、Sol ほど重くしなくてよい一般的な作業。向かない＝締めの全体構成レビューなど品質最優先の場面（そこは Sol＋高 effort） | Codex CLI 0.159.0 以上。Plus の5時間の目安 35〜285。実効モデルの確認はセッションログの `model` フィールドで行う（自己申告は不正確）。前の GPT-5.6 Terra は 2026-12-23 に Codex から引退。codex-terra-* が 2026-12-26 から本モデル（[[Decisions/2026-12-26-small-rules-merge]]） |
@@ -67,7 +68,7 @@ aliases:
 
 - **検証職（Codex 一次レビュー）**＝Codex サブスクが既定。枠が切迫してもチケット（reset credit）で回復できる余地がある。
 - **researcher・裏取りが要る調査**＝Claude サブスクか Codex サブスク（どちらも WebSearch 可）。
-- **上流工程（要件定義・設計・採否判定）**＝Claude の Opus 5.5（Opus 5 は Legacy）／Fable 5.1（判断の質が重要・枠消費は許容）。ローカル LLM は不向き（性能が下位）。
+- **上流工程（要件定義・設計・採否判定）**＝Claude の Opus 5.6（Fable 5.2 は追加の利用クレジットがあるときだけ）。ローカル LLM は不向き（性能が下位）。
 - **量産・定型（分類・抽出・軽い実装の反復）**＝ローカル LLM か Claude Haiku 5.5。サブスク枠を温存できる。
 - **サブスク枠が枯渇している状況**＝まずローカル LLM（費用ゼロに近い）→ サブスクの `/limit-reset`（Claude）やチケット（Codex）は温存策であって代替経路ではない。
 
@@ -82,7 +83,7 @@ aliases:
 - vLLM の稼働実態（gpt-oss-20b・Gemma 4 12B・ポート8000）＝`ローカルLLM段階経路-要件-2026-09-03.md` §1。枠・窓・`kind` 4値の定義＝同書 §2.1・§2.2・§4.4・§4.14。
 - 運用上の役割分担＝`Preferences/coding-delegation`・`Preferences/codex-review-protocol`（既定モデルは持たない＝[[Decisions/2026-09-10-leader-free-model-choice]]）。
 - GPT-5.6 3階層の位置づけ（Sol=flagship／Terra=miniティア相当・日常主力／Luna=nanoティア相当・最速最安）＝OpenAI 公式 https://openai.com/index/gpt-5-6/ （2026-09-09 取得）。
-- Codex 一次レビューでの Terra/Luna の使い分け運用（軽い定型チェック=Luna・日常レビューの中間=Terra）＝[[Preferences/codex-review-protocol]]「使用モデルと effort の指標」節（2026-07-20 追加・2026-09-09 参照）。
+- Codex 一次レビューでの Terra/Luna の使い分け運用（軽い定型チェック=Luna・日常レビューの中間=Terra）＝[[Preferences/codex-review-protocol]]「使用モデルと effort」節（2026-07-20 追加・2026-09-09 参照）。
 - モデル一覧・実測可否の背景＝[[Knowledge/gpt-5-6-and-gpt-live]]。
 - gpt-oss-20b の構成・reasoning effort・ツール（ブラウジング/Python/関数呼び出し）・ライセンス＝OpenAI 公式モデルカード https://openai.com/index/gpt-oss-model-card/ （PDF: https://cdn.openai.com/pdf/419b6906-9da6-406c-a19d-1bb078ac7637/oai_gpt-oss_model_card.pdf ）・OpenAI Developers https://developers.openai.com/api/docs/models/gpt-oss-20b ・GitHub https://github.com/openai/gpt-oss （2026-09-09 取得）。
 - gpt-oss-20b の日本語を含む多言語評価（MMMLU）＝同モデルカード（arXiv版 https://arxiv.org/abs/2508.10925 、2026-09-09 取得。数値スコアは本カタログには転記せず定性のみ記載）。
@@ -91,13 +92,12 @@ aliases:
 - Claude Opus 5.5（価格・effort 既定・破壊的変更・Legacy 化した Opus 5）＝ https://platform.claude.com/docs/en/models/opus-5-5/overview ・ https://www.anthropic.com/claude-opus-5-5 ・ https://platform.claude.com/docs/en/models/opus-5/overview （2026-09-23 取得）。Claude Code の必要バージョンは 2026-09-23 実測。
 - Sonnet 5.5／Haiku 5.5／GPT-6.1 Sol の採用と実測＝[[Decisions/2026-10-10-sonnet-haiku-5-5-gpt-6-1-sol-adoption]]（2026-10-10）。
 
+- Claude の現行4本（値段・既定 effort・公開日）＝ https://platform.claude.com/docs/en/models/overview と各モデルのページ（2026-12-26 取得）。
 ## 未裏取り・要確認
 - GPT Astra 系の詳細な特徴・ベンチマークは [[Knowledge/gpt-6-astra]] を直接読んでいない（用途限定の事実のみ `Decisions/2026-09-05-astra-for-design-upstream-only` から確認）。
 - vLLM の Claude Code 側属性（`attribution_header` の要否・`auth_header` の種別）は EXP-4・EXP-5 の実測待ち（要件書 §2.2 注記）。Codex CLI から同じ vLLM サーバーへ独自 `model_providers` 定義で接続できる可能性は技術的に確認したが（Codex は任意の OpenAI 互換エンドポイントを `base_url`＋`wire_api` で受け付ける）。採用の有無は各機の記録による。
 - gpt-oss-20b のブラウジング／Python ツールが**実際のデプロイで有効化されているか**は未確認（モデル側の訓練済み能力と、サーバー側のツール実装は別物）。
 - Gemma のライセンスが Apache 2.0 である点は2つの独立ソースで一致したが、Google の従来の Gemma シリーズは「Gemma利用規約」という独自ライセンスだったため、この世代（Gemma 4）で条件が変わった可能性がある——再配布・商用利用時は都度一次情報を再確認する運用を注意点欄に明記した。
-- Opus 5.5 のサブスク側の扱い（Pro/Max での既定モデル化・5時間枠の引き上げ幅・Fable 型の専用週次枠の有無・公式 rate limit reset の取得方法）は一次情報に数値・明文が無く未取得（2026-09-23）。
-- Opus 5.5 の effort が 5 段階（low〜max）のままかは個別ページ未確認（2026-09-23）。
 
 ## 更新の掟
 

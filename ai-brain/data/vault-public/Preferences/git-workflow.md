@@ -115,7 +115,7 @@ commit/push/private作成/force-push・`visibility=private`・visibilityの読�
 
 **プロジェクトが区切りを迎えたとき、GitHub Release 作成をユーザーに提案する。**
 
-- **提案トリガー**：プロジェクト `status: completed` への更新時 / 公開リポジトリへの初回 push 完了時 / 「リリースしよう」「公開した」などの発言時。
+- **聞くとき**：案件が完成したとき（`status: completed`）か、公開リポジトリへ初めて送ったとき。push と同じ、全部終わった区切りの報告で1回だけ聞く。断られたら、次に完成するまで聞かない。本人が「リリースしよう」と言ったときは、聞かずに作る。
 - **AI が実行する**：`gh release create <tag> --title "..." --notes "..."` で作成まで完結。
 - リリースノートは**日英バイリンガル**で書く（下の「README は英語と日本語で書く」と同じ方針）。
   - 冒頭に言語ナビ：`[English](#english) | [日本語](#japanese)`
@@ -125,7 +125,7 @@ commit/push/private作成/force-push・`visibility=private`・visibilityの読�
 
 **Why:** GitHub Release は「この状態が安定版」という意思表示になり、使う人が判断しやすくなる。提案を忘れると作られないまま終わることが多い。
 
-**How to apply:** 作業完了報告とセットで「GitHub Release も作りますか？」と一言添える（強制ではなく提案）。
+**How to apply:** 作業が1つ終わるたびには聞かない（理由＝[[Decisions/2026-12-26-worklist-shown-every-turn]]）。
 
 ## 🚩 ルール：Topics は公開リポジトリに必ず設定する
 

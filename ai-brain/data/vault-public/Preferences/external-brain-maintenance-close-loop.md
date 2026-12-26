@@ -1,6 +1,6 @@
 ---
 date: 2026-09-21
-updated: 2026-11-02
+updated: 2026-12-26
 tags: [preference, external-brain, maintenance, health, fragments, procedure]
 project: external-brain
 related:
@@ -21,24 +21,23 @@ aliases:
 > ヘルス・棚卸しの対処を本番経路で確かめてから完了する手順。行動則＝[[Preferences/vault-operation#起動時ヘルス警告・綻びの扱い]]。教訓の即時昇格は [[Preferences/fragments-workflow#4. 昇格・記事化]]。理由＝[[Decisions/2026-09-21-maintenance-close-loop]]・[[Decisions/2026-11-02-external-brain-three-stage-ladder]]。
 
 ## 1. 発火と分岐
-- **本ループの対象＝本人が外部脳のヘルス・棚卸しの対処を求めたとき**（WARNING は依頼まで言及しない）。教訓の昇格は本人の明示指示を待たず、[[Preferences/fragments-workflow]] §4 に従う（[[Decisions/2026-11-02-external-brain-three-stage-ladder]]）。
+- **本ループの対象＝本人が外部脳のヘルス・棚卸しの対処を求めたとき**（WARNING は依頼まで言及しない。例外＝気になる道具の一覧の2種類＝[[Preferences/vault-operation]]「起動時ヘルス警告・綻びの扱い」）。教訓の昇格は本人の明示指示を待たず、[[Preferences/fragments-workflow]] §4 に従う（[[Decisions/2026-11-02-external-brain-three-stage-ladder]]）。
 - **`stage=ERROR` は本ループの対象外**＝[[Decisions/2026-09-20-health-self-explain-error-only-autofix]] のとおり、最初の応答で自発的に「診断→主体 AI の項目の対処→その源の本番経路を 1 回だけ再実行（読込＝対象ノートの読み直し 1 回・想起＝想起フックの再実行 1 回）」を行い、失敗したら 2 回目をせず診断結果と対処案の提示に切り替える（2 周の上限は適用しない）。
 
 ## 2. 現在値を読む（着手時と各周の終わり）
 - 着手時＝直近の【外部脳ヘルス】注入ブロック（stage・items の主体と ok_when・maintenance）。⚠️ 注入は同セッション内では更新されない＝再実行後は下の口を読む。
-- 各周の終わり（次の 4 つを読む）:
-  1. 判定機の最新結果（items の主体 `actor`・`ok_when` を含む）＝SessionStart フックを手で 1 回実行して【外部脳ヘルス】行を読む: `echo '{"hook_event_name":"SessionStart","source":"startup"}' | ~/Workspace/Tools/takumi009-ai-env/core/connect/claude-code/session-start-compose.sh | grep '【外部脳ヘルス】'`（合成器＝旧 bootstrap-vault.sh の主後継・同じ stdin で【外部脳ヘルス】行が出る。同セッションの注入は更新されないため、これが読み直しの口。観測記録が 1 件書かれる副作用は本番と同じ）。主体は判定機が種別から決める（棚卸しの種別はすべて `AI`・maintenance の失敗工程は工程ごと）。
-  2. Dock の外部脳行＝`~/Workspace/Tools/takumi009-ai-env/dock/executor/cmux-next-model.sh --frame` の「外部脳」行（3 値 `OK`／`WARNING`／`ERROR`）＝終了判定の値。
-  3. 棚卸しの内訳＝`~/.claude/logs/vault-inventory/latest.json`（`actionable`・`items`）と同日のレポート `~/.claude/logs/vault-inventory/<日付>.md`（項目ごとの対象・種別・主体）＝次の周の対処対象の特定に使う（主体は上の 1 で読む）。
-  4. 週次メンテの結果＝`~/.claude/logs/maintenance/last-run.json`（`run.status`・`completed.fully_ok`・`completed.steps`＝失敗した工程）。
+- 各周の終わり（次の 3 つを読む）:
+  1. 判定機の最新結果（`stage`＝終了判定の値。items の主体 `actor`・`ok_when` も含む）＝SessionStart フックを手で 1 回実行して【外部脳ヘルス】行を読む: `echo '{"hook_event_name":"SessionStart","source":"startup"}' | ~/Workspace/Tools/takumi009-ai-env/core/connect/claude-code/session-start-compose.sh | grep '【外部脳ヘルス】'`（合成器＝旧 bootstrap-vault.sh の主後継・同じ stdin で【外部脳ヘルス】行が出る。同セッションの注入は更新されないため、これが読み直しの口。観測記録が 1 件書かれる副作用は本番と同じ）。主体は判定機が種別から決める（棚卸しの種別はすべて `AI`・maintenance の失敗工程は工程ごと）。
+  2. 棚卸しの内訳＝`~/.claude/logs/vault-inventory/latest.json`（`actionable`・`items`）と同日のレポート `~/.claude/logs/vault-inventory/<日付>.md`（項目ごとの対象・種別・主体）＝次の周の対処対象の特定に使う（主体は上の 1 で読む）。
+  3. 週次メンテの結果＝`~/.claude/logs/maintenance/last-run.json`（`run.status`・`completed.fully_ok`・`completed.steps`＝失敗した工程）。
 
 ## 3. 1 周の手順
 1. 要対処項目のうち主体 `AI` のものを対処する（Vault 書込はリーダー自身）。主体 `本人` の項目は診断と提示まで。
 2. 棚卸し系の対処をしたときは、本番経路の週次メンテをこの周で1回再実行する＝`~/Workspace/Tools/takumi009-ai-env/ai-brain/executor/maintenance-kick.sh --wait`（`STATUS:completed` かつ `FULLY_OK:true` を確認）。
-3. §2 の4つの口を読み直す。
+3. §2 の3つの口を読み直す。
 
 ## 4. 終端（3 種・語彙を固定する）
-- **完了**＝再実行後の Dock の外部脳行が `OK`。完了報告にはその実測値を添える。これ以外を「完了」と言わない。
+- **完了**＝再実行後に §2 の1で読んだ `stage` が `OK`。完了報告にはその実測値を添える。これ以外を「完了」と言わない。
 - **未完了停止（上限到達）**＝2周の後も要対処が残る。3周目はせず、「未完了」と明記して残件と原因の見立てを 🔸要確認 で本人へ出す。
 - **未完了停止（本人待ち）**＝主体 `本人` の項目だけが残る。「未完了・残＝本人主体 N 件」と明記し、要判断を 🔸要確認 で出して終える。
 - 未完了なら、未完了であること・残件・再開に必要な事項を記録して残す。
@@ -46,5 +45,5 @@ aliases:
 ## 5. やらないこと
 - 再実行を省いて「次回の週次で消える」と報告する。
 - 注入ブロックの値で終了判定する（再実行後は §2 の口を読む）。
-- operator の起動（対処は注入・Dock の項目だけで行う）。
-- Dock の常駐や LaunchAgent の再起動（値は常駐が 60 秒ごとに読む）。
+- operator の起動（対処は注入の項目だけで行う）。
+- LaunchAgent の再起動。

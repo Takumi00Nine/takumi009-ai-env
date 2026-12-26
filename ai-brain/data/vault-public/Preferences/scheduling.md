@@ -1,6 +1,6 @@
 ---
 date: 2026-06-14
-updated: 2026-10-31
+updated: 2026-12-26
 tags: [preference, scheduling, cron]
 project: meta
 related:
@@ -14,22 +14,21 @@ aliases:
 ---
 
 # スケジュール実行ルール
+Claude Code のとき：時間指定タスクの使い分け。「何が動いている必要があるか」で選ぶ（公式の説明で 2026-12-26 に確認）。
 
-Claude Code のとき：時間指定タスクの使い分け：
-- Claude Code のとき：**繰り返し処理 → スケジュール（クラウドルーティン：`/schedule`・RemoteTrigger）**
-- Claude Code のとき：**1回だけの実行 → CronCreate**
-- Claude Code のとき：**例外：ローカルファイルへのアクセスが必要な繰り返し処理**（Vault 棚卸し・使用率取得等）はクラウドから到達不可のため **LaunchAgent**（[[Knowledge/launchagent-vs-cron-keychain]]。実例＝[[Decisions/2026-07-05-vault-inventory-automation]]・[[Knowledge/claude-codex-usage]]・`com.takumi009.usage-fetch`（毎分・使用率取得。切替は `install-usage-fetch.sh`・サブ機は本人が直接実行＝[[Decisions/2026-09-08-usage-fetcher-migration]]））
+| 動かし方 | 動く条件 | 手元のファイル | 最短の間隔 | 使う場面 |
+|---|---|---|---|---|
+| クラウドの定期実行（`/schedule`・旧名ルーティン） | PC が落ちていても動く | 読めない | 1時間 | PC を切っても動かしたい繰り返し。1回だけの予約もできる |
+| デスクトップアプリの定期実行 | アプリが開いていて PC が起きている | 読める | 1分（画面から作ると1時間） | 手元のファイルを使い、Claude に考えさせる繰り返し |
+| 会話の中の予約（CronCreate・`/loop`） | その会話が開いている | 読める | 1分 | 作業中の見張り・1回だけの予約 |
+| LaunchAgent | PC が起きている | 読める | 自由 | AI を使わない、または環境の一部として決まった処理 |
 
-Claude Code のとき：※ ただし要件が「セッションを閉じても/PCを切っても動かす」なら、1回だけでもクラウド側（`run_once_at`）を使う。手元起動が前提でよい単発タスクは CronCreate（recurring:false）。
-
-## 1. Claude Code のとき：ローカル実行でよい（端末＋Claude Codeが起動している前提）→ CronCreate
-- 一回限り・繰り返し問わずCronCreateを使う。`durable: true`でセッションをまたいで保持。
-- ただし **CronCreateはこのClaude Codeセッション/REPLに紐づく**：セッションを閉じる・PCが落ちると発火しない。繰り返しは7日で自動失効。
-
-## 2. Claude Code のとき：セッションを閉じても・PCが落ちていても動かしたい → クラウドルーティン
-- `/schedule` スキル、または `RemoteTrigger` ツール（`action: create/list/get/update/run`）で登録。Anthropicのクラウドで実行される。
-- cronは**UTC**指定・最小間隔1時間。管理/削除は https://claude.ai/code/routines （削除はAPI不可、Web UIから）。
-- **既知の落とし穴**：自動発火したルーティンではMCPコネクタ（Notion等）がメインセッションに読み込まれない。回避策＝プロンプト冒頭で**全タスクをサブエージェント(Task)に委任**する。
-- ローカルMCP（例：Codex）はクラウドから到達不可。使うならリモートMCP(OAuth)化してカスタムコネクタ登録が必要。
-
-Claude Code のとき：**How to apply:** 「セッションを閉じても」「PCを切っても」動かす要件ならクラウドルーティン。手元起動中のみでよければCronCreate。事前にToolSearchでスキーマ読み込み。
+- LaunchAgent の実例・注意（[[Knowledge/launchagent-vs-cron-keychain]]。実例＝[[Decisions/2026-07-05-vault-inventory-automation]]・[[Knowledge/claude-codex-usage]]・`com.takumi009.usage-fetch`（毎分・使用率取得。切替は `install-usage-fetch.sh`・サブ機は本人が直接実行＝[[Decisions/2026-09-08-usage-fetcher-migration]]））
+## クラウドの定期実行
+- 登録は `/schedule` か `RemoteTrigger`。Web で頻度を選ぶときは手元の時刻、cron の式だけで書くときは **UTC**。ちょうどの時刻は数分遅れうるので、9:07 のように少しずらす。
+- **コネクタ（Notion など）は使える**。つないであるものが最初から全部入り、書き込みもできるので、要らないものは外す（[[Knowledge/cloud-routines-use-connectors-not-local-allow]]）。
+- 手元だけに入れた MCP は使えない。コネクタとして登録するか、リポジトリの `.mcp.json` に書く。
+- 削除は管理画面のメニューから行う（ https://claude.ai/code/routines ）。
+## 会話の中の予約
+- 会話を閉じる・PC が落ちると動かない。同じ会話を再開すると、期限内の予約は戻る。
+- 繰り返しは30日で消える（Claude Code 2.1.330 より前は7日）。

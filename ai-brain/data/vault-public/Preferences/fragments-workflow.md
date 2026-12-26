@@ -1,6 +1,6 @@
 ---
 date: 2026-06-23
-updated: 2026-11-02
+updated: 2026-12-26
 tags: [preference, fragments, blog, workflow, capture]
 project: external-brain
 related:
@@ -52,7 +52,7 @@ tags: [fragments]
 
 ## 4. 昇格・記事化
 - 教訓が分かった時点で、リーダーは本人の指示を待たず Knowledge に書く。同じ型の教訓があれば新規作成せず、その教訓の発生記録へ足す。書式＝[[Preferences/note-templates#型1: 罠集（技術的な落とし穴の記録）]]（[[Decisions/2026-11-02-external-brain-three-stage-ladder]]）。
-- 教訓を保存してから、元エントリの末尾へ `status: promoted → [[Knowledge/教訓のノート]]` を付け、教訓側の発生記録から元の断片へリンクする。元エントリは消さない。⑤で拾うときも同じ出来事を二重に足さない。
+- 教訓を保存してから、元エントリの末尾へ `status: promoted → [[Knowledge/教訓のノート]]` を付け、教訓側の発生記録から元の断片へリンクする。元エントリは消さない。書き漏れは、本人が「今日はここまで」と言ったときと、版・案件の終わりの振り返りで拾う（[[Preferences/core-workflow#2. 品質ゲート]]）。そのときも同じ出来事を二重に足さない。
 - 教訓を含まない断片（出来事・実施記録だけ）は上げず、昇格の印も付けない。本人の判断・案件の状態・規則の書き先と作成順は [[Preferences/vault-operation]] に従う。
 - 記事の種は Blog へ（記事化は [[Preferences/note-canvas-workflow]]：Fragments を素材に Canvas → 下書き → ユーザー手直し）。記事化したときだけ `published` の印を付ける。
 - 元の断片と昇格先はリンクで結び、同じ中身を二重に持たない。書き分けは [[Preferences/vault-operation#どのフォルダに何を書くか]] を参照する。

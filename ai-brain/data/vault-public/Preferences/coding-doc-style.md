@@ -48,7 +48,7 @@ aliases:
 
 **How to apply:** 新規の設計書・要件書は「本文＋アーカイブ」の2ファイル構成を既定にし、ワーカー委任プロンプトへ明記する。レビューで混在を見つけたら分離を指摘する。実装完了した設計書は正本を実装側（コード・運用ノート・Decision）へ世代交代させ、歴史文書化バナーを付ける。撤回・廃止・却下した条文と旧案は、打ち消し線や「廃止」注記の形でも本文に残さず経緯側へ移す。本文には欠番の案内1行だけを置く（実例＝2026-09-06 3モード設計書・要件書 v1.24 の ~~FR-6~~ 等）。
 
-- 残す文書は `docs/` の4本だけ（要件・設計の本文と経緯＝`requirements.md`＋`requirements-notes.md`・`design.md`＋`design-notes.md`。版ごとにファイルを増やさず書き直し、旧版の差分は notes 側へ）。**版番号は付けない**＝ファイル名にも本文にも v1.x を書かず、変更は notes に日付と一言で残す（例外＝リリースタグ・`schema_version`）。調査報告・検証の指摘・テスト結果などは `work/` に置き、締めで消す（[[Decisions/2026-11-01-doc-management]]）。
+- 残す文書は `docs/` の4本と、作業の一覧 `tasks.md`（[[Preferences/project-tasks-format]]）だけ（要件・設計の本文と経緯＝`requirements.md`＋`requirements-notes.md`・`design.md`＋`design-notes.md`。版ごとにファイルを増やさず書き直し、旧版の差分は notes 側へ）。**版番号は付けない**＝ファイル名にも本文にも v1.x を書かず、変更は notes に日付と一言で残す（例外＝リリースタグ・`schema_version`）。調査報告・検証の指摘・テスト結果などは `work/` に置き、締めで消す（[[Decisions/2026-11-01-doc-management]]）。
 - 2ファイル分割は `requirements.md`・`requirements-notes.md`・`design.md`・`design-notes.md` に限る。調査報告・巡回／障害報告・検証の指摘・テスト結果などの途中資料は1ファイルでよい。
 
 ## 4. 受入条件・判定規則の書き方（2026-09-05 追加）

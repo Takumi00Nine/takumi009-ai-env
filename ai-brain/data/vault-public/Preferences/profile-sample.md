@@ -54,7 +54,7 @@ aliases:
 |---|---|---|
 | `role.leader` | メイン機の実値（サンプルはメイン機の実運用値） | メイン機はそのまま使う。未確定・サブ機で変える場合は `core/assembly/install-main.sh`／`core/assembly/install-sub.sh`実行時の対話（設計§3.9）で確定させる |
 | `role.*`（leader以外） | `configured model=<定義名>[,<定義名>…]` | 自分のセッションで実際に起動する職種だけ`configured`にし、モデル定義ファイル（[[Preferences/model-definitions-sample]]）の定義名をカンマ区切りで1つ以上書く。使わない職種は`not_adopted`、判断保留は`unknown`のまま残す |
-| `team_mode` | `value=team` | このマシンの枠に合う既定体制を選ぶ（メイン機＝`team`・サブ機＝`lean` が目安）。迷ったら本人に確認する |
+| `team_mode` | `value=lean` | このマシンの枠に合う既定体制を選ぶ（20ドル級のプランなら `lean` が目安）。迷ったら本人に確認する |
 | `no_read_paths` | `unavailable` | 読まない・検索しないパスが実在するかを確認し、無ければ`unavailable`にする |
 | `machine_role` | `configured value=main`（サンプルはメイン機の実値） | サンプルはメイン機の値のまま。**サブ機はコピー後に `configured value=sub` へ書き換える**（機構は推測しない） |
 
