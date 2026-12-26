@@ -53,7 +53,7 @@ make_base_vault() {
   # だが、Personal関連テストを追加するために本ヘルパーの修正が前提となるため対応）。
   mkdir -p "$vault/Knowledge" "$vault/Preferences" "$vault/Decisions" "$vault/Projects" \
            "$vault/Personal" "$vault/Fragments"
-  for f in "Preferences/absolute-rules.md" "Preferences/core-conduct.md" "Preferences/core-workflow.md" \
+  for f in "Preferences/absolute-rules.md" "Preferences/core-conduct.md" "Preferences/core-workflow.md" "Preferences/mac-leader.md" \
            "Preferences/vault-operation.md" "Personal/profile-personal.md"; do
     printf -- '---\ndate: 2026-01-01\n---\n\ndummy\n' > "$vault/$f"
   done
@@ -65,7 +65,7 @@ make_base_vault() {
 make_clean_vault() {
   local vault="$1"
   make_base_vault "$vault"
-  for f in "Preferences/absolute-rules.md" "Preferences/core-conduct.md" "Preferences/core-workflow.md" \
+  for f in "Preferences/absolute-rules.md" "Preferences/core-conduct.md" "Preferences/core-workflow.md" "Preferences/mac-leader.md" \
            "Preferences/vault-operation.md" "Personal/profile-personal.md"; do
     printf -- '---\ndate: 2026-01-01\nupdated: 2026-01-01\naliases: [clean-vault-alias-%s]\n---\n\ndummy\n' \
       "$(basename "$f" .md)" > "$vault/$f"

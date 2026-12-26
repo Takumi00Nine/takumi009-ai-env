@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
-# Codex SessionStart 必読5ファイル注入の受入テスト（req-common.md の裁定）。
+# Codex SessionStart 必読6ファイル注入の受入テスト（req-common.md の裁定）。
 # 前提: HOME を差し替えると、フックは $HOME/Data/obsidian を読む。
-# ワーカー識別は AIENV_CODEX_WORKER=1。実物の5ファイルは使用しない。
+# ワーカー識別は AIENV_CODEX_WORKER=1。実物の6ファイルは使用しない。
 # 対象は team/connect/codex/session-start-read.sh を仮定する。
 # 別名/Python 実装の場合は AIENV_CODEX_BOOT_READ_HOOK に絶対パスを指定する。
 # .py は python3、それ以外は bash で起動する。実装本体はこのテストに含めない。
@@ -35,11 +35,11 @@ repo, hook = map(Path, sys.argv[1:])
 notes = (
     'Preferences/absolute-rules.md',
     'Preferences/core-conduct.md',
-    'Preferences/core-workflow.md',
+    'Preferences/core-workflow.md', 'Preferences/mac-leader.md',
     'Personal/profile-personal.md',
     'Preferences/vault-operation.md',
 )
-complete = '必読5ファイル＝全文注入済み（5/5）'
+complete = '必読6ファイル＝全文注入済み（6/6）'
 
 
 def check(name, action):
@@ -68,7 +68,7 @@ def context(result):
 
 def full_content(result, bodies):
     text = context(result)
-    require(text.startswith(complete), '冒頭に全文注入済み（5/5）がない')
+    require(text.startswith(complete), '冒頭に全文注入済み（6/6）がない')
     require('⚠️ 不足' not in text, '全件存在するのに不足扱い')
     for note, body in bodies.items():
         require(body in text, f'{note}: 全文（先頭・中間・末尾）が一致しない')
@@ -77,7 +77,7 @@ def full_content(result, bodies):
 def shortage(result, missing, bodies):
     text = context(result)
     opening = text.splitlines()[0]
-    require(f'必読5ファイルのうち {len(missing)} 件が不足' in opening,
+    require(f'必読6ファイルのうち {len(missing)} 件が不足' in opening,
             '冒頭の不足件数が不一致')
     require('読了として扱わず' in opening and '最初の応答で本人に伝える' in opening,
             '冒頭に未読扱い・本人への報告指示がない')
@@ -97,7 +97,7 @@ with tempfile.TemporaryDirectory(prefix='codex-boot-read-') as directory:
     env = {key: value for key, value in os.environ.items()
            if not key.startswith(('AIENV_', 'CMUX_'))}
     cases = (
-        ('5ファイルそろい', 'complete'),
+        ('6ファイルそろい', 'complete'),
         ('1件欠け', 'missing'),
         ('ワーカー', 'worker'),
     )
@@ -157,7 +157,7 @@ with tempfile.TemporaryDirectory(prefix='codex-boot-read-') as directory:
 
     check('ヘルスJSON必須キー欠落でも必読全文を保持', broken_health_keeps_required_notes)
 
-    leader_notes = ('absolute-rules', 'core-conduct', 'core-workflow', 'coding-delegation', 'worker-role-prompts',
+    leader_notes = ('absolute-rules', 'core-conduct', 'core-workflow', 'worker-use', 'coding-delegation', 'worker-role-prompts',
                     'vault-operation', 'codex-exec-worker', 'session-handoff', 'project-tasks-format', 'mode-team')
     worker_notes = ('absolute-rules', 'core-worker', 'worker-role-verifier')
     role_home = work / 'role'

@@ -1,17 +1,17 @@
 #!/usr/bin/env python3
 """必読ノートの全文を正本（Vault）から読んで渡す。決まりの文はここに書かない。
 
-マックリーダー＝共通の必読 5 つ＋今のモードのノート 1 つ。プロジェクトリーダーとワーカー＝役ごとの一覧（role_notes）。
+マックリーダー＝共通の必読 6 つ＋今のモードのノート（軽量とチームは、ワーカーを使うときのノートも）。プロジェクトリーダーとワーカー＝役ごとの一覧（role_notes）。
 ツールの上限に収まる大きさに分ける。
 使い方:
   must_read.py part K N --mode M   K 個目（全 N 枠）を SessionStart の hook 形で出す。分が無い枠は無出力
   must_read.py part K N --role R   同じ形で、役の必読を出す（R＝project_leader か職種名）
   must_read.py role-notes --role R 役の必読のパスを 1 行ずつ出す（起動コマンドが使う）
-  must_read.py mode-note --mode M  モードのノートの全文をそのまま出す（切り替えコマンドが使う）
+  must_read.py mode-note --mode M  そのモードで足すノートの全文をそのまま出す（切り替えコマンドが使う）
 Codex の開始時フックは load()・load_role() を import して 1 つにまとめて渡す（Codex は上限を外せるため）。
 環境変数: BOOTSTRAP_VAULT（Vault の場所）・AIENV_PREFERENCES_DIR（役の必読の置き場。既定は Vault の Preferences）・
   AIENV_MUST_READ_PART_CHARS（1 つの文字数の上限）
-経緯＝[[Decisions/2026-12-26-mode-notes-and-boot-injection]]・[[Decisions/2026-12-26-role-notes-injection]]
+経緯＝[[Decisions/2026-12-26-mode-notes-and-boot-injection]]・[[Decisions/2026-12-26-role-notes-injection]]・[[Decisions/2026-12-26-split-must-read-by-role]]
 """
 import argparse
 import json
@@ -24,15 +24,19 @@ NOTES = (
     "Preferences/absolute-rules.md",
     "Preferences/core-conduct.md",
     "Preferences/core-workflow.md",
+    "Preferences/mac-leader.md",
     "Personal/profile-personal.md",
     "Preferences/vault-operation.md",
 )
 # private 層＝サブ機に無くて正常。
 LOCAL_ONLY = ("Personal/profile-personal.md",)
 MODE_NOTES = {m: f"Preferences/mode-{m}.md" for m in ("solo", "lean", "team")}
+# 単独ではワーカーを使わないので渡さない。
+WORKER_USE_NOTE = "Preferences/worker-use.md"
+WORKER_USE_MODES = ("lean", "team")
 PROJECT_LEADER = "project_leader"
 PROJECT_LEADER_NOTES = (
-    "absolute-rules", "core-conduct", "core-workflow", "coding-delegation", "worker-role-prompts",
+    "absolute-rules", "core-conduct", "core-workflow", "worker-use", "coding-delegation", "worker-role-prompts",
     "vault-operation", "codex-exec-worker", "session-handoff", "project-tasks-format", "mode-team",
 )
 WORKER_NOTES = ("absolute-rules", "core-worker")
@@ -44,9 +48,16 @@ def vault():
     return Path(os.environ.get("BOOTSTRAP_VAULT") or Path.home() / "Data/obsidian")
 
 
+def mode_notes(mode):
+    """モードが変わると入れ替わるノート。読めないモードは空。"""
+    if mode not in MODE_NOTES:
+        return ()
+    return (MODE_NOTES[mode],) + ((WORKER_USE_NOTE,) if mode in WORKER_USE_MODES else ())
+
+
 def load(mode):
     """(ノート名, 本文 or None, 不足の理由) の一覧。モードが読めなければ共通だけ。"""
-    return read(NOTES + ((MODE_NOTES[mode],) if mode in MODE_NOTES else ()))
+    return read(NOTES + mode_notes(mode))
 
 
 def role_notes(role):
@@ -146,14 +157,11 @@ def main():
         print("\n".join(role_notes(args.role)))
         return
     if args.command == "mode-note":
-        path = vault() / MODE_NOTES[args.mode]
-        try:
-            body = path.read_text(encoding="utf-8")
-        except (OSError, UnicodeError) as error:
-            sys.exit(f"⚠️ 不足：{path}（{error}）")
-        if not body.strip():
-            sys.exit(f"⚠️ 不足：{path}（空ファイル）")
-        print(body)
+        rows = read(mode_notes(args.mode))
+        for note, body, reason in rows:
+            if body is None:
+                sys.exit(f"⚠️ 不足：{vault() / note}（{reason}）")
+        print("\n".join(body for _, body, _ in rows))
         return
     text = part(args.index, args.slots, args.mode, args.role)
     if text:

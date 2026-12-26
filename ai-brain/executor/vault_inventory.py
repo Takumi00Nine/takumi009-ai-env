@@ -67,11 +67,14 @@ BOOTSTRAP_FILES = [
     "Preferences/absolute-rules.md",
     "Preferences/core-conduct.md",
     "Preferences/core-workflow.md",
+    "Preferences/mac-leader.md",
     "Personal/profile-personal.md",
     "Preferences/vault-operation.md",
 ]
 # 今のモードの 1 つだけが共通の必読と一緒に渡る（must_read.py の MODE_NOTES と同期）。合計には一番大きいものを足す。
 MODE_NOTES = ["Preferences/mode-solo.md", "Preferences/mode-lean.md", "Preferences/mode-team.md"]
+# 軽量とチームで足す（must_read.py の WORKER_USE_NOTE と同期）。合計に入れる。
+WORKER_USE_NOTE = "Preferences/worker-use.md"
 # 2026-08-30 §9.0 A-1-3波及改修（本人承認済み・リーダー裁定）に伴う再基準化:
 # BOOTSTRAP_FILESへcore-conduct.md・core-workflow.mdを追加した結果、必読
 # 集合の実測がメイン機で274行/44,563バイト（旧閾値150行/20,480バイトを
@@ -447,7 +450,7 @@ def main():
     # ＝設計判断不要の小差分・bootstrap-vault.sh側と同じ扱いへ揃えるだけ）。
     size_rows, total_bytes, total_lines = [], 0, 0
     missing_bootstrap_files = []
-    for f in BOOTSTRAP_FILES:
+    for f in [*BOOTSTRAP_FILES, WORKER_USE_NOTE]:
         p = VAULT / f
         if not p.is_file():
             missing_bootstrap_files.append(f)
@@ -592,7 +595,7 @@ def main():
             stale_hits, lambda r: f"- `{r[0]}:{r[1]}` 【{r[2]}】 {r[3]}")
 
     L.append("")
-    L.append(f"## 5. 必読{len(BOOTSTRAP_FILES)}ファイル＋モードのノート（一番大きいもの）の注入サイズ")
+    L.append(f"## 5. 必読{len(BOOTSTRAP_FILES)}ファイル＋ワーカーを使うときのノート＋モードのノート（一番大きいもの）の注入サイズ")
     L.append(f"合計 {total_lines} 行 / {total_bytes:,} bytes"
              f"（目安 {SIZE_LIMIT_TOTAL_LINES} 行 / {SIZE_LIMIT_TOTAL:,} bytes）"
              + (" ⚠️ **要圧縮**"

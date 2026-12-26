@@ -23,7 +23,7 @@ unset CMUX_TASK_STATE CMUX_TASK_CMUX_BIN CMUX_TASK_CALL_TIMEOUT BOOTSTRAP_CMUX_L
 make_full_vault() {
   local vault="$1" f
   mkdir -p "$vault/Knowledge" "$vault/Preferences" "$vault/Personal"
-  for f in "Preferences/absolute-rules.md" "Preferences/core-conduct.md" "Preferences/core-workflow.md" \
+  for f in "Preferences/absolute-rules.md" "Preferences/core-conduct.md" "Preferences/core-workflow.md" "Preferences/mac-leader.md" \
            "Personal/profile-personal.md" "Preferences/vault-operation.md"; do
     echo "dummy" > "$vault/$f"
   done

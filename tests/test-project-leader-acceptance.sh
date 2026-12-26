@@ -17,7 +17,7 @@ import time
 
 repo = Path(sys.argv[1])
 cli = repo / 'team/connect/codex/project-leader.py'
-notes = ('absolute-rules core-conduct core-workflow coding-delegation worker-role-prompts '
+notes = ('absolute-rules core-conduct core-workflow worker-use coding-delegation worker-role-prompts '
          'vault-operation codex-exec-worker session-handoff project-tasks-format mode-team').split()
 passed = failed = 0
 

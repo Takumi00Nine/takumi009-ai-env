@@ -26,7 +26,7 @@ with tempfile.TemporaryDirectory(prefix='project-leader-test-') as temporary:
     note = root / 'vault/Projects/example.md'
     note.parent.mkdir(parents=True)
     note.write_text('## 目的\nfixture\n## Tasks\n')
-    notes = 'absolute-rules core-conduct core-workflow coding-delegation worker-role-prompts vault-operation codex-exec-worker session-handoff project-tasks-format mode-team'.split()
+    notes = 'absolute-rules core-conduct core-workflow worker-use coding-delegation worker-role-prompts vault-operation codex-exec-worker session-handoff project-tasks-format mode-team'.split()
     for name in notes:
         (prefs / (name + '.md')).write_text('fixture ' + name)
     # Any cmux operation fails.
@@ -109,7 +109,7 @@ sys.exit(3 if (root / 'error').exists() else 0)
     hook = subprocess.run(['bash', str(repo / 'team/connect/codex/session-start-read.sh')],
                           env=parent_env, stdin=subprocess.DEVNULL, capture_output=True, text=True, check=True)
     context = json.loads(hook.stdout)['hookSpecificOutput']['additionalContext']
-    assert '必読10ノート＝全文注入済み（10/10）' in context and '外部脳ヘルス' not in context and '不足' not in context
+    assert '必読11ノート＝全文注入済み（11/11）' in context and '外部脳ヘルス' not in context and '不足' not in context
     worker_hook = subprocess.run(['bash', str(repo / 'team/connect/codex/session-start-read.sh')],
                                  env=dict(parent_env, AIENV_CODEX_WORKER='1'),
                                  stdin=subprocess.DEVNULL, capture_output=True, text=True, check=True)

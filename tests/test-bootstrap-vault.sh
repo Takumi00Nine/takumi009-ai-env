@@ -85,7 +85,7 @@ unset CMUX_TASK_STATE CMUX_TASK_CMUX_BIN CMUX_TASK_CALL_TIMEOUT BOOTSTRAP_CMUX_L
 make_full_vault() {
   local vault="$1"
   mkdir -p "$vault/Knowledge" "$vault/Preferences" "$vault/Personal"
-  for f in "Preferences/absolute-rules.md" "Preferences/core-conduct.md" "Preferences/core-workflow.md" \
+  for f in "Preferences/absolute-rules.md" "Preferences/core-conduct.md" "Preferences/core-workflow.md" "Preferences/mac-leader.md" \
            "Personal/profile-personal.md" "Preferences/vault-operation.md"; do
     echo "dummy" > "$vault/$f"
   done
@@ -136,7 +136,7 @@ echo "=== サブ機のprivateノート不在は対象外として案内する ==
 {
   VAULT_DIR="$(mktemp -d)"
   mkdir -p "$VAULT_DIR/Preferences"
-  for f in "Preferences/absolute-rules.md" "Preferences/core-conduct.md" "Preferences/core-workflow.md" \
+  for f in "Preferences/absolute-rules.md" "Preferences/core-conduct.md" "Preferences/core-workflow.md" "Preferences/mac-leader.md" \
            "Preferences/vault-operation.md"; do
     echo "dummy" > "$VAULT_DIR/$f"
   done
@@ -152,7 +152,7 @@ echo "=== 必読publicノートの欠落は強く警告する ==="
 {
   VAULT_DIR="$(mktemp -d)"
   mkdir -p "$VAULT_DIR/Preferences" "$VAULT_DIR/Personal"
-  for f in "Preferences/absolute-rules.md" "Preferences/core-workflow.md" \
+  for f in "Preferences/absolute-rules.md" "Preferences/core-workflow.md" "Preferences/mac-leader.md" \
            "Personal/profile-personal.md" "Preferences/vault-operation.md"; do
     echo "dummy" > "$VAULT_DIR/$f"
   done

@@ -18,7 +18,7 @@ STATUS_SELF_DIR="$(cd -P "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 : "${AIENV_AGENTS_DIR:=${STATUS_SELF_DIR%/*/*/*}/team/rules/agents}"
 
 # 開幕1行（team_mode＝solo|lean|team|unknown）。builtin だけで書く（外部プロセスを起こさない）。
-# 文面の正本＝Preferences/mode-{solo,lean,team}.md「開幕1行」（未確定の行は core-conduct.md §1）。
+# 文面の正本＝Preferences/mode-{solo,lean,team}.md「開幕1行」（未確定の行は mac-leader.md §1）。
 compose_team_mode_line() {   # $1 = solo|lean|team|unknown
   case "$1" in
     solo) TEAM_MODE_LINE='🧭 現在＝単独モード（リーダーが全工程を自分で行います。第三者検証はありません）。他のモード＝軽量／チーム。切り替えたいときは言ってください' ;;
@@ -31,8 +31,9 @@ compose_team_mode_line() {   # $1 = solo|lean|team|unknown
 # DIRECTIVE ⑤（オーケストレーター行動則）をモード別に組み立てる（先頭に「⑤ 」を含む）。
 compose_team_mode_directive5() {   # $1 = solo|lean|team|unknown
   local note="今のモードのノート: ~/Data/obsidian/Preferences/mode-$1.md"
+  case "$1" in lean|team) note="${note}・~/Data/obsidian/Preferences/worker-use.md" ;; esac
   [ "$1" = "unknown" ] && note="モードが読めない（どのモードで進めるかを本人に確かめる）"
-  TEAM_MODE_DIRECTIVE5="⑤ team_mode=$1。${note}。本人がモードを変えたら、次の作業の前に実行する: python3 ~/Workspace/Tools/takumi009-ai-env/team/executor/session_mode.py switch <solo|lean|team>。正本: ~/Data/obsidian/Preferences/core-workflow.md §1・§2・§4・~/Data/obsidian/Preferences/coding-delegation.md・~/Data/obsidian/Preferences/vault-operation.md"
+  TEAM_MODE_DIRECTIVE5="⑤ team_mode=$1。${note}。本人がモードを変えたら、次の作業の前に実行する: python3 ~/Workspace/Tools/takumi009-ai-env/team/executor/session_mode.py switch <solo|lean|team>。正本: ~/Data/obsidian/Preferences/core-workflow.md §1・§2・§4・~/Data/obsidian/Preferences/mac-leader.md §2・~/Data/obsidian/Preferences/coding-delegation.md・~/Data/obsidian/Preferences/vault-operation.md"
 }
 
 # テスト専用: BOOTSTRAP_PRINT_TEAM_MODE_LINES_ONLY=1 なら開幕1行4本を1行1本で出して即終了する（本処理には進まない）。
@@ -178,7 +179,7 @@ fi
 # main|sub|unavailable はそのまま通し、それ以外だけ unknown へ倒す（unavailable では保留行を出さない）。
 case "$machine_role" in main|sub|unavailable) : ;; *) machine_role="unknown" ;; esac
 MACHINE_ROLE_HOLD_LINE=""
-[ "$machine_role" = "unknown" ] && MACHINE_ROLE_HOLD_LINE='⚠️ machine_role=unknown。正本: ~/Data/obsidian/Preferences/core-workflow.md §5'
+[ "$machine_role" = "unknown" ] && MACHINE_ROLE_HOLD_LINE='⚠️ machine_role=unknown。正本: ~/Data/obsidian/Preferences/mac-leader.md §7'
 
 # 🧭モード行の末尾セグメント（解決の成否・schema_version・machine_role・照会コマンド）。
 # BOOTSTRAP_ENABLE_LOCAL_PROFILE=0 では解決を試みていないので付けない。

@@ -147,6 +147,7 @@ FILES=(
   "Preferences/absolute-rules.md"
   "Preferences/core-conduct.md"
   "Preferences/core-workflow.md"
+  "Preferences/mac-leader.md"
   "Personal/profile-personal.md"
   "Preferences/vault-operation.md"
 )

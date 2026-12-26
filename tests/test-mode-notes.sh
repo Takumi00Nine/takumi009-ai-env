@@ -31,9 +31,9 @@ cp "$REPO_ROOT/team/data/models.conf.sample" "$(dirname "$PROFILE")/models.conf"
 unset AIENV_MODEL_DEFS_FILE
 python3 - "$BOOTSTRAP_VAULT" <<'PY'
 import pathlib, sys
-for note in ("Preferences/absolute-rules", "Preferences/core-conduct", "Preferences/core-workflow",
+for note in ("Preferences/absolute-rules", "Preferences/core-conduct", "Preferences/core-workflow", "Preferences/mac-leader",
              "Personal/profile-personal", "Preferences/vault-operation",
-             "Preferences/mode-solo", "Preferences/mode-lean", "Preferences/mode-team"):
+             "Preferences/worker-use", "Preferences/mode-solo", "Preferences/mode-lean", "Preferences/mode-team"):
     name = note.split("/")[1]
     (pathlib.Path(sys.argv[1]) / f"{note}.md").write_text(
         "".join(f"{name}-{i} 決まりの文 🧭 {'あ' * 60}\n" for i in range(80)))
@@ -58,9 +58,10 @@ texts = [json.loads(p.read_text())["hookSpecificOutput"]["additionalContext"]
 if any(len(t.encode("utf-16-le")) // 2 >= 10000 for t in texts):
     sys.exit(print("上限超え"))
 lines = [l for t in texts for l in t.split("\n") if "決まりの文" in l]
-names = ["Preferences/absolute-rules", "Preferences/core-conduct", "Preferences/core-workflow",
+names = ["Preferences/absolute-rules", "Preferences/core-conduct", "Preferences/core-workflow", "Preferences/mac-leader",
          "Personal/profile-personal", "Preferences/vault-operation"]
 names += [f"Preferences/mode-{mode}"] if mode != "none" else []
+names += ["Preferences/worker-use"] if mode in ("lean", "team") else []
 want = [l for n in names for l in (vault / f"{n}.md").read_text().splitlines()]
 print("ok" if lines == want else "不一致")
 PY
@@ -72,6 +73,8 @@ parts s1 startup; check "開始時（軽量）" ok "$(whole lean)"
 for m in solo team; do
   python3 "$MODE" switch "$m" --session "s-$m" > "$WORK/switch"
   check "切り替えで $m の全文が出る" 80 "$(grep -c "^mode-$m-" "$WORK/switch")"
+  want=0; [ "$m" = team ] && want=80
+  check "ワーカーを使うときのノートは $m で $want 行" "$want" "$(grep -c "^worker-use-" "$WORK/switch")"
   parts "s-$m" compact; check "要約の後（$m に切り替え済み）" ok "$(whole "$m")"
 done
 parts s1 clear; check "別の会話には持ち越さない" ok "$(whole lean)"
@@ -97,7 +100,7 @@ mv "$WORK/profile.md" "$PROFILE"
 
 echo "=== Codex のリーダーにも今のモードの全文が渡る ==="
 codex="$(printf '{"session_id":"s-team","source":"compact"}' | bash "$REPO_ROOT/team/connect/codex/session-start-read.sh")"
-has "6ファイルそろう" "$codex" "必読6ファイル＝全文注入済み（6/6）"
+has "8ファイルそろう" "$codex" "必読8ファイル＝全文注入済み（8/8）"
 has "切り替え後のモードのノート" "$codex" "mode-team-79"
 
 echo "=== 発言時の思い出し ==="
@@ -115,7 +118,7 @@ sys.path.insert(0, root + "/ai-brain/executor")
 import must_read, vault_inventory
 shell = re.search(r"\nFILES=\((.*?)\n\)", open(root + "/ai-brain/executor/bootstrap-vault.sh").read(), re.S).group(1)
 same = list(must_read.NOTES) == re.findall(r'"([^"]+)"', shell) == vault_inventory.BOOTSTRAP_FILES
-print("ok" if same and list(must_read.MODE_NOTES.values()) == vault_inventory.MODE_NOTES else "不一致")
+print("ok" if same and list(must_read.MODE_NOTES.values()) == vault_inventory.MODE_NOTES and must_read.WORKER_USE_NOTE == vault_inventory.WORKER_USE_NOTE else "不一致")
 PY
 )"
 check "雛形に 8 枠が登録されている" "1 2 3 4 5 6 7 8" \

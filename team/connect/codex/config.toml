@@ -22,7 +22,7 @@ service_tier = "default"
 approval_policy = "never"
 
 # DISABLED 2026-07-05（ユーザー指定＝Codex のターン終了ごとの通知がうるさい。
-# 通知運用は「判断・レビュー待ちのみ」に統一＝Vault Preferences/core-conduct §1。
+# 通知運用は「判断・レビュー待ちのみ」に統一＝Vault Preferences/mac-leader §1。
 # 戻すときはこの行の先頭 # を外す。パスは Codex.app 同梱の Computer Use クライアント。）
 # notify = ["__AIENV_HOME__/.codex/computer-use/Codex Computer Use.app/Contents/SharedSupport/SkyComputerUseClient.app/Contents/MacOS/SkyComputerUseClient", "turn-ended"]
 
